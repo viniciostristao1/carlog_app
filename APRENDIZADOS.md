@@ -2,6 +2,10 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-02 — v0.51.1: texto de versão em Configurações + teste-guarda publicados
+
+- `config_screen.dart` agora diz `· v0.51.1` (estava `· v0.47.0` desde a v0.48). `test/versao_label_test.dart` compara `pubspec` × texto de Configurações × "Versão atual" do `README.md` — ao subir versão, os 3 mudam juntos (AGENTS §4). Sem mudança de lógica, de dados ou de build.
+
 ## 2026-12-02 — Padronização de documentos + guarda de versão (sem versão nova publicada)
 
 - `INICIO.md` fundido no `AGENTS.md` (§7 estado, §8 projeto); cópia velha em `docs/INICIO_ate_2026-12-02.md`. Novos: `CLAUDE.md`, `PROTOCOLO_VPS.md`, skills `publicar-carlog` e
