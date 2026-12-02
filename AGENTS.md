@@ -112,11 +112,10 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 
 ## 7. Estado atual (conferido em 2026-12-02)
 
-- **Versão:** `0.51.0+61` no `pubspec.yaml` = release *Latest* `v0.51.0` (2026-11-21). Repositório PÚBLICO, `main` sincronizado com o GitHub, nenhum PR aberto.
-- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **84 testes, todos verdes** (em 2026-12-02, antes do guarda novo).
-- **Bug conhecido (corrigido só em commit local):** Configurações mostrava "v0.47.0" fixo desde a v0.48. A correção (e o teste-guarda) está num commit local `app/**` **não publicado**;
-  sobe junto com a próxima versão (sugestão: v0.51.1). Até lá, o app instalado ainda mostra "v0.47.0".
-- **Últimas versões:** v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
+- **Versão:** `0.51.1+62` no `pubspec.yaml` = release *Latest* `v0.51.1` (2026-12-02; link fixo com HTTP 200). Repositório PÚBLICO, `main` sincronizado com o GitHub, nenhum PR aberto.
+- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **87 testes, todos verdes** (em 2026-12-02, com o guarda `versao_label_test`).
+- **Corrigido na v0.51.1:** Configurações mostrava "v0.47.0" fixo desde a v0.48; agora mostra a versão real e o teste `versao_label_test.dart` trava pubspec × tela × README. Nenhum commit local pendente.
+- **Últimas versões:** v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
 - **CI:** `build-apk.yml` (push em `main` com `app/**`) só compila e publica em `ci-latest`; `build-aab.yml` é manual. Nenhum roda `analyze`/`test`.
 - **Play Store:** pacote pronto em `LANCAMENTO.md`; o `INICIO` antigo dizia que o AAB em `ci-latest` era da v0.38.0 e que `feature_graphic.png` ainda tinha arte antiga —
   **não conferi** o estado atual no Console nem o AAB hoje. Falta só o usuário (criar app, subir AAB, teste fechado).
