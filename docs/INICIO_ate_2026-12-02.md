@@ -1,3 +1,7 @@
+> 🗄️ **Arquivo histórico (2026-12-02).** Este era o `INICIO.md`; foi fundido no [`AGENTS.md`](../AGENTS.md) (§7 estado atual, §8 o projeto).
+> O conteúdo abaixo está **desatualizado de propósito** (estado em v0.47.0; hoje o app está em v0.51.0) e não deve ser usado como referência.
+> Serve só pela história das versões 0.12–0.47 (o detalhe técnico de cada uma está também em `APRENDIZADOS.md`).
+
 # CarLog — INÍCIO (ler primeiro em toda tarefa)
 
 App **Flutter** que é o **diário do carro do usuário**. Tela principal com **botões
@@ -13,8 +17,8 @@ Design escuro "painel de carro". Meta futura: **Play Store**.
 > 1. `cd app && /root/flutter/bin/flutter analyze lib/` (e `flutter test` se tocou lógica) limpo;
 > 2. **subir a versão** em `app/pubspec.yaml` (`X.Y.Z+N` → o `+N` é o versionCode, tem de crescer;
 >    a tag do release = `vX.Y.Z`);
-> 3. registrar em [`APRENDIZADOS.md`](APRENDIZADOS.md) (técnico) e, se for visível ao usuário,
->    UMA LINHA em [`ATUALIZACOES.md`](ATUALIZACOES.md) (topo = mais recente); planos → [`IDEIAS.md`](IDEIAS.md);
+> 3. registrar em [`APRENDIZADOS.md`](../APRENDIZADOS.md) (técnico) e, se for visível ao usuário,
+>    UMA LINHA em [`ATUALIZACOES.md`](../ATUALIZACOES.md) (topo = mais recente); planos → [`IDEIAS.md`](../IDEIAS.md);
 > 4. **commit + push na `main`** → o CI compila o APK/AAB na nuvem e publica no `ci-latest`;
 >    depois `scripts/release.sh vX.Y.Z "<nota>"` corta o release nomeado (link perene `carlog.apk`).
 >
@@ -26,7 +30,7 @@ Design escuro "painel de carro". Meta futura: **Play Store**.
 ## ⭐ ESTADO ATUAL (2026-09-22) — ler primeiro pós-/clear
 
 ### 🚀 LANÇAMENTO PLAY STORE — em preparação (revisado 2026-09-22 / v0.47.0)
-Pacote de loja pronto (colável em [`LANCAMENTO.md`](LANCAMENTO.md)):
+Pacote de loja pronto (colável em [`LANCAMENTO.md`](../LANCAMENTO.md)):
 - **AAB assinado:** workflow **`build-aab.yml`** (workflow_dispatch, só AAB). Roda
   `gh workflow run build-aab.yml` → AAB em `ci-latest/app-release.aab`, assinado c/ upload key
   SHA-1 `3E:DA:91:…:CB:21`. O AAB que está no `ci-latest` é de **v0.38.0 / versionCode 48** →
@@ -173,13 +177,13 @@ usuário, o código já está **Firebase-ready** e o app roda **100% local** at�
 - **Dados locais** (`shared_preferences`) = fonte da verdade; sync espelha cada store no Firestore.
 
 **O que falta / próximos passos:**
-1. **Usuário usar de verdade** e iterar pelo feedback ([`IDEIAS.md`](IDEIAS.md)). App instalável no link
+1. **Usuário usar de verdade** e iterar pelo feedback ([`IDEIAS.md`](../IDEIAS.md)). App instalável no link
    perene (abaixo).
-2. Backlog em [`IDEIAS.md`](IDEIAS.md): **FIPE por placa** (pago), **multi-veículo**, **tema claro**,
+2. Backlog em [`IDEIAS.md`](../IDEIAS.md): **FIPE por placa** (pago), **multi-veículo**, **tema claro**,
    gráficos, exportar histórico.
 3. **Reativar minify/R8** só quando houver runner de CI maior (hoje desligado por OOM — ver
    `APRENDIZADOS`); **AAB** volta na hora do lançamento na Play Store.
-4. **Contribuição por IA (DeepSeek):** seguir o [`AGENTS.md`](AGENTS.md) — DeepSeek implementa em branch,
+4. **Contribuição por IA (DeepSeek):** seguir o [`AGENTS.md`](../AGENTS.md) — DeepSeek implementa em branch,
    Claude audita (`analyze`/`test`/gotchas) e só então mescla + corta release.
 
 ## O que o app faz (MVP)
@@ -207,7 +211,7 @@ Tela principal = 6 atalhos redondos:
 - `minSdk` **23** (exigência do Firebase Auth). **Build de release: na nuvem (GitHub Actions).**
 
 ## Estrutura do código (`app/lib/`)
-> Mapa de PADRÕES (como adicionar store/tela/sync) → [`ARQUITETURA.md`](ARQUITETURA.md).
+> Mapa de PADRÕES (como adicionar store/tela/sync) → [`ARQUITETURA.md`](../ARQUITETURA.md).
 - `models/` — `veiculo.dart`, `abastecimento.dart`, `media_manual.dart`, `revisao.dart`,
   `programacao.dart` (item com km-alvo/intervalo), `lembrete.dart`, `calibragem.dart` (todos `toJson/fromJson`).
 - `services/` — `repositories.dart` (providers Riverpod por store, via `lista_notifier.dart` base),

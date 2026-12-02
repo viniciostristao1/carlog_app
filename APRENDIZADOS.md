@@ -2,6 +2,15 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-02 — Padronização de documentos + guarda de versão (sem versão nova publicada)
+
+- `INICIO.md` fundido no `AGENTS.md` (§7 estado, §8 projeto); cópia velha em `docs/INICIO_ate_2026-12-02.md`. Novos: `CLAUDE.md`, `PROTOCOLO_VPS.md`, skills `publicar-carlog` e
+  `trocar-icone` (em `.claude/skills/`, link em `/root/.claude/skills/`). `README.md` ("v0.1.0") e `FIREBASE.md` ("Estado atual": flag `false`) corrigidos.
+- Conferido em 2026-12-02: v0.51.0+61, **84 testes** (o `AGENTS` dizia 7, o `INICIO` 72), `analyze` limpo.
+- **BUG achado:** `config_screen.dart` mostrava "v0.47.0" fixo — as v0.48 a v0.51 não atualizaram o texto. Corrigido para v0.51.0 em commit **local** (`app/**`, não publicado: o push dispara o CI)
+  junto com `app/test/versao_label_test.dart`, que compara pubspec × texto de Configurações × "Versão atual" do README (provado: com "v0.47.0" o teste falha). Sobe com a próxima versão.
+- GOTCHA: o CI não roda `analyze` nem testes; versão agora vive em 3 lugares (pubspec, `config_screen.dart`, README) — o teste é o que impede esquecimento.
+
 ## 2026-11-20 — "Média por mês" no Consumo (v0.51.0)
 
 **Pedido:** comparar o desempenho mês a mês. Nova seção abaixo de "Km rodados este mês".

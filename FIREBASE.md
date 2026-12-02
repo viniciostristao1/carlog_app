@@ -3,11 +3,11 @@
 O app já vem **Firebase-ready**, mas roda 100% local até você provisionar o projeto e virar o
 interruptor. Este é o passo a passo. (Aprendizados herdados de `lista_app`/`calistenia`.)
 
-## Estado atual
-- `app/lib/firebase_config.dart` → `kFirebaseConfigured = false` e `kGoogleServerClientId = ''`.
-- `app/lib/firebase_options.dart` → **placeholder** (não conecta em nada).
-- Enquanto o flag é `false`: `main.dart` não chama `Firebase.initializeApp`, o login não aparece e o
-  `sync_service` fica inerte. Nada quebra.
+## Estado atual (conferido em 2026-12-02)
+- **Nuvem LIGADA:** `app/lib/firebase_config.dart` → `kFirebaseConfigured = true`; `app/lib/firebase_options.dart` é a config real do projeto `carlog-b4ef3`
+  (versionada — os valores não são segredo). Login Google + sync Firestore funcionam (Config → Conta).
+- O texto abaixo é o **passo a passo histórico** de como foi ligado (para recriar o projeto ou entender cada peça); com o flag `false`, `main.dart` não chama
+  `Firebase.initializeApp`, o login não aparece e o `sync_service` fica inerte.
 
 ## Passos para ligar
 
