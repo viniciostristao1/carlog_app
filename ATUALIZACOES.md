@@ -2,6 +2,8 @@
 
 Topo = mais recente. Uma linha por mudança visível + data.
 
+- **2026-12-08 — v0.52.0.** **Novo modo de topo: "Atenção".** Mais um layout no botão ao lado da engrenagem (toque para trocar). Mostra só o que pede ação: lembretes vencidos, revisão vencida e calibragem a partir de 30 dias, em cartões próprios; o resto do carro numa lista "em dia"; registro rápido no fim. Com mais de um carro, os chips de veículo ficam no topo. Os outros modos continuam iguais.
+
 - **2026-12-02 — v0.51.1.** **Versão certa em Configurações.** A tela de Configurações mostrava "v0.47.0" mesmo nas versões 0.48 a 0.51; agora mostra a versão real (v0.51.1). Nada mais mudou no app — re-testar: abrir Configurações e ver "v0.51.1" ao lado do nome CarLog.
 
 - **2026-11-20 — v0.51.0.** **"Média por mês" no Consumo.** Nova seção logo abaixo de "Km rodados este mês": uma linha por mês (recente primeiro) com km, litros, média e gasto do mês; **tocar expande os trechos do mês**. Trecho "fora da média" não entra na média do mês, mas continua no gasto do mês.

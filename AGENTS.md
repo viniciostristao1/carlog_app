@@ -112,10 +112,10 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 
 ## 7. Estado atual (conferido em 2026-12-02)
 
-- **Versão:** `0.51.1+62` no `pubspec.yaml` = release *Latest* `v0.51.1` (2026-12-02; link fixo com HTTP 200). Repositório PÚBLICO, `main` sincronizado com o GitHub, nenhum PR aberto.
-- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **87 testes, todos verdes** (em 2026-12-02, com o guarda `versao_label_test`).
+- **Versão:** `0.52.0+63` no `pubspec.yaml` = release *Latest* `v0.52.0` (2026-12-08; link fixo com HTTP 200). Repositório PÚBLICO, `main` sincronizado com o GitHub, nenhum PR aberto.
+- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **91 testes, todos verdes** (em 2026-12-08, com o guarda `versao_label_test`).
 - **Corrigido na v0.51.1:** Configurações mostrava "v0.47.0" fixo desde a v0.48; agora mostra a versão real e o teste `versao_label_test.dart` trava pubspec × tela × README. Nenhum commit local pendente.
-- **Últimas versões:** v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
+- **Últimas versões:** v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
 - **CI:** `build-apk.yml` (push em `main` com `app/**`) só compila e publica em `ci-latest`; `build-aab.yml` é manual. Nenhum roda `analyze`/`test`.
 - **Play Store:** pacote pronto em `LANCAMENTO.md`; o `INICIO` antigo dizia que o AAB em `ci-latest` era da v0.38.0 e que `feature_graphic.png` ainda tinha arte antiga —
   **não conferi** o estado atual no Console nem o AAB hoje. Falta só o usuário (criar app, subir AAB, teste fechado).
@@ -127,7 +127,7 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 **Diário do carro do usuário** — app Flutter (Android, marca VinyApps), pacote `com.vinyapps.carlog`, nome de exibição "CarLog", `minSdk 23` (exigência do Firebase Auth),
 Flutter 3.44.7 / Dart 3.12.2 em `/root/flutter`. **Local primeiro** (funciona offline); nuvem opcional e automática quando logado no Google.
 
-**O que existe:** home com cabeçalho do veículo e atalhos, vários modos de topo (painel, grade, progresso, racing, lista, teclas, cartões) e temas (inclui claro "Daylight");
+**O que existe:** home com cabeçalho do veículo e atalhos, vários modos de topo (painel, grade, progresso, racing, lista, teclas, cartões, atenção) e temas (inclui claro "Daylight");
 **Abastecimento**, **Consumo/Média** (km/L por trecho tanque-cheio→tanque-cheio, média por mês, trecho fora da média, calculadora), **Revisões** (Programar + Histórico buscável,
 previsão por ritmo, OCR "Ler foto"), **Minha FIPE** (cascata marca/modelo/ano, "Atualizar FIPE"), **Calibragem**, **Lembretes** (notificações, fuso fixo), **multi-veículo até 3**,
 **backup** exportar/importar (mescla por id, local vence, nunca apaga), idiomas pt/en/es.

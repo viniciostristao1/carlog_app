@@ -2,6 +2,14 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-08 — v0.52.0: modo de topo "Atenção" (layout só de estado)
+
+- Novo valor **no FIM** de `ModoTopo` (`prefs.dart`): a escolha é salva pelo `name`, então reordenar quebraria a preferência de quem já escolheu um modo. O botão do topo (`TopoModoBotao`) avança por `ModoTopo.values`, então o modo entra no ciclo sem mexer no seletor.
+- `LayoutAtencao` é puro (`DadosTopo` + `AppStrings`, sem Riverpod), igual aos outros layouts, para o teste rodar sem `ProviderScope`. Os chips de carro ficam em `_SeletorCarros` (em `home_screen.dart`, que já tem Riverpod) e **substituem** o bloco `_OutrosCarros` nesse modo.
+- Limiar da calibragem = 30 dias, o mesmo de `calibragem_screen.dart` (`dias >= 30`). Se o limiar mudar lá, mude em `LayoutAtencao.diasCalibAlerta`.
+- Cor só de estado: vermelho (`danger`) para vencido, âmbar (`warn`) para calibragem, verde (`ok`) no check. Categorias não têm cor própria neste modo.
+- Gotcha: `registrar` já existia em `strings.dart` com o mesmo texto; o analyze pegou a duplicata (`duplicate_definition`). Antes de criar string, procure a existente.
+
 ## 2026-12-02 — v0.51.1: texto de versão em Configurações + teste-guarda publicados
 
 - `config_screen.dart` agora diz `· v0.51.1` (estava `· v0.47.0` desde a v0.48). `test/versao_label_test.dart` compara `pubspec` × texto de Configurações × "Versão atual" do `README.md` — ao subir versão, os 3 mudam juntos (AGENTS §4). Sem mudança de lógica, de dados ou de build.
