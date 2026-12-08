@@ -812,3 +812,304 @@ class _CartaoCategoria extends StatelessWidget {
     );
   }
 }
+
+/// Layout **Atenção** — mostra só o que pede ação. Alertas em cartões próprios
+/// (vermelho = vencido, âmbar = calibragem atrasada) e o resto do carro numa
+/// lista "em dia" compacta. Registro rápido no fim. A cor de estado aparece só
+/// nos alertas; as categorias não têm cor própria neste modo.
+class LayoutAtencao extends StatelessWidget {
+  final DadosTopo d;
+  final AppStrings t;
+  const LayoutAtencao({super.key, required this.d, required this.t});
+
+  /// Calibragem vira alerta a partir de 30 dias — mesmo limite da tela de
+  /// Calibragem (`calibragem_screen.dart`).
+  static const diasCalibAlerta = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final diasCalib = d.diasCalib;
+    final calibAlerta = diasCalib != null && diasCalib >= diasCalibAlerta;
+    final revisaoVencida = d.prev.vencida;
+    final lembretesVencidos = d.alertas > 0;
+
+    final alertas = <_AlertaAtencao>[
+      if (lembretesVencidos)
+        _AlertaAtencao(
+          AppColors.danger,
+          t.lembretesVencidos,
+          '${d.alertas} · ${t.toqueParaResolver}',
+          d.onLembretes,
+        ),
+      if (revisaoVencida)
+        _AlertaAtencao(
+          AppColors.danger,
+          t.revisaoVencida,
+          t.toqueParaRegistrar,
+          d.onRevisoes,
+        ),
+      if (calibAlerta)
+        _AlertaAtencao(
+          AppColors.warn,
+          t.catCalibragem,
+          '${t.desdeAte(d.ultimaCalib!)} · ${t.valeCalibrar}',
+          d.onCalibragem,
+        ),
+    ];
+
+    // "Em dia": só o que não é alerta, com o valor atual de cada coisa.
+    final emDia = <(String, String)>[
+      if (!revisaoVencida && _valorRevisao() != null)
+        (t.catRevisoes, _valorRevisao()!),
+      if (d.consumo != null) (t.catConsumo, kmL(d.consumo!)),
+      if (!calibAlerta && d.ultimaCalib != null)
+        (t.catCalibragem, t.desdeAte(d.ultimaCalib!)),
+      if (d.veiculo.fipeValor != null)
+        (t.catFipe, moeda(d.veiculo.fipeValor!)),
+      if (!lembretesVencidos) (t.catLembretes, t.emDia),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 4),
+        Text(
+          t.atencaoTitulo(alertas.length),
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            height: 1.15,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          alertas.isEmpty ? t.atencaoTudoOk : t.atencaoRestoEmDia,
+          style: TextStyle(color: AppColors.dim, fontSize: 15),
+        ),
+        if (alertas.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          _RotuloAtencao(t.precisaAtencao),
+          const SizedBox(height: 10),
+          for (var i = 0; i < alertas.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _CartaoAlerta(a: alertas[i]),
+          ],
+        ],
+        if (emDia.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          _RotuloAtencao(t.emDia),
+          const SizedBox(height: 10),
+          _ListaEmDia(linhas: emDia),
+        ],
+        const SizedBox(height: 22),
+        _RotuloAtencao(t.registrar),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: _BotaoRegistro(
+              rotulo: t.abastecer,
+              icone: Icons.local_gas_station,
+              primario: true,
+              onTap: d.onAbastecimento,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _BotaoRegistro(
+              rotulo: t.catRevisoes,
+              icone: Icons.build_circle_outlined,
+              onTap: d.onRevisoes,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _BotaoRegistro(
+              rotulo: t.lembrete,
+              icone: Icons.event_available_outlined,
+              onTap: d.onLembretes,
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  /// Texto da revisão quando ela não está vencida: data provável ou km que
+  /// faltam. Null = nada a mostrar (a linha some).
+  String? _valorRevisao() {
+    if (d.prev.data != null) return dataCurta(d.prev.data!);
+    final f = d.prev.faltamKm;
+    if (f != null && f > 0) return t.faltamKm(km(f));
+    return null;
+  }
+}
+
+class _AlertaAtencao {
+  final Color cor;
+  final String titulo;
+  final String detalhe;
+  final VoidCallback onTap;
+  const _AlertaAtencao(this.cor, this.titulo, this.detalhe, this.onTap);
+}
+
+class _RotuloAtencao extends StatelessWidget {
+  final String texto;
+  const _RotuloAtencao(this.texto);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Text(
+          texto.toUpperCase(),
+          style: TextStyle(
+            color: AppColors.dim,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .6,
+          ),
+        ),
+      );
+}
+
+class _CartaoAlerta extends StatelessWidget {
+  final _AlertaAtencao a;
+  const _CartaoAlerta({required this.a});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: a.onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(color: a.cor, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(a.titulo,
+                      style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(a.detalhe,
+                      style: TextStyle(color: AppColors.dim, fontSize: 13)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.dim),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ListaEmDia extends StatelessWidget {
+  final List<(String, String)> linhas;
+  const _ListaEmDia({required this.linhas});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(children: [
+        for (var i = 0; i < linhas.length; i++) ...[
+          if (i > 0) Divider(height: 1, color: AppColors.line),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Icon(Icons.check_circle,
+                  size: 18, color: AppColors.leg(AppColors.ok)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(linhas[i].$1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(linhas[i].$2,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.dim, fontSize: 14)),
+              ),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _BotaoRegistro extends StatelessWidget {
+  final String rotulo;
+  final IconData icone;
+  final bool primario;
+  final VoidCallback onTap;
+  const _BotaoRegistro({
+    required this.rotulo,
+    required this.icone,
+    required this.onTap,
+    this.primario = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final corTexto = primario ? AppColors.onAccent : AppColors.text;
+    return Material(
+      color: primario ? AppColors.accent : AppColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: primario ? null : Border.all(color: AppColors.line),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icone,
+                size: 22, color: primario ? AppColors.onAccent : AppColors.accent),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(rotulo,
+                  maxLines: 1,
+                  style: TextStyle(
+                      color: corTexto,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

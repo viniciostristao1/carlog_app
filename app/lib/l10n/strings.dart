@@ -111,6 +111,31 @@ class AppStrings {
   String get modoLista => _s('Lista', 'List', 'Lista');
   String get modoTeclas => _s('Teclas', 'Keys', 'Teclas');
   String get modoCartoes => _s('Cartões', 'Cards', 'Tarjetas');
+  String get modoAtencao => _s('Atenção', 'Attention', 'Atención');
+  // layout "Atenção" (home): só o que pede ação
+  String atencaoTitulo(int n) => n == 0
+      ? _s('Tudo em dia', 'All up to date', 'Todo al día')
+      : n == 1
+          ? _s('Uma coisa pede atenção', 'One thing needs attention',
+              'Una cosa requiere atención')
+          : _s('$n coisas pedem atenção', '$n things need attention',
+              '$n cosas requieren atención');
+  String get atencaoRestoEmDia => _s('O resto do carro está em dia.',
+      'The rest of the car is up to date.', 'El resto del auto está al día.');
+  String get atencaoTudoOk => _s(
+      'Nenhum alerta. Tudo certo com o carro.',
+      'No alerts. The car is all set.',
+      'Sin alertas. Todo está bien con el auto.');
+  String get precisaAtencao => _s('Precisa de atenção', 'Needs attention',
+      'Requiere atención');
+  String get lembretesVencidos => _s('Lembretes vencidos', 'Overdue reminders',
+      'Recordatorios vencidos');
+  String get revisaoVencida =>
+      _s('Revisão vencida', 'Service overdue', 'Revisión vencida');
+  String get toqueParaResolver => _s(
+      'toque para resolver', 'tap to resolve', 'toca para resolver');
+  String get toqueParaRegistrar => _s(
+      'toque para registrar', 'tap to log it', 'toca para registrar');
   String get atalhos => _s('Atalhos', 'Shortcuts', 'Atajos');
   String get emDia => _s('em dia', 'up to date', 'al día');
   String vencidos(int n) => _s('$n vencidos', '$n overdue', '$n vencidos');

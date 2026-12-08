@@ -81,6 +81,9 @@ class HomeScreen extends ConsumerWidget {
               _CabecalhoVeiculo(veiculo: veiculo, onEditar: editarVeiculo),
               const _OutrosCarros(),
               ..._atalhosClassicos(context, ref, t, escala),
+            ] else if (modo == ModoTopo.atencao) ...[
+              const _SeletorCarros(),
+              LayoutAtencao(d: dados!, t: t),
             ] else ...[
               switch (modo) {
                 ModoTopo.racing => LayoutRacing(d: dados!, t: t),
@@ -163,6 +166,82 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ];
+}
+
+/// Chips de carro no topo do modo Atenção (troca o veículo sem rolar até o fim).
+class _SeletorCarros extends ConsumerWidget {
+  const _SeletorCarros();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final veiculos = ref.watch(veiculosProvider).value ?? const [];
+    if (veiculos.isEmpty) return const SizedBox.shrink();
+    final selId = ref.watch(veiculoSelecionadoProvider)?.id;
+    final t = ref.watch(stringsProvider);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final v in veiculos)
+            _ChipCarro(
+              rotulo: v.titulo,
+              selecionado: v.id == selId,
+              onTap: () =>
+                  ref.read(veiculoSelIdProvider.notifier).definir(v.id),
+            ),
+          if (veiculos.length < maxVeiculos)
+            _ChipCarro(
+              rotulo: '+ ${t.adicionarCarro}',
+              selecionado: false,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const VeiculoFormScreen())),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChipCarro extends StatelessWidget {
+  final String rotulo;
+  final bool selecionado;
+  final VoidCallback onTap;
+  const _ChipCarro({
+    required this.rotulo,
+    required this.selecionado,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borda = selecionado ? AppColors.accent : AppColors.line;
+    return Material(
+      color: selecionado ? AppColors.accent : AppColors.surface,
+      shape: StadiumBorder(side: BorderSide(color: borda)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Text(
+              rotulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selecionado ? AppColors.onAccent : AppColors.text,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Monta os dados da home (topo clássico e layouts novos) para um veículo.

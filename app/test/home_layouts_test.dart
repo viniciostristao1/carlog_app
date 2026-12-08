@@ -11,7 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// nenhum tema nem com a fonte no máximo (1,3×). Estes testes montam cada um
 /// com dados falsos e cobram que nenhuma exceção de layout apareça.
 void main() {
-  DadosTopo dados({double? consumo = 11.4}) => DadosTopo(
+  DadosTopo dados({
+    double? consumo = 11.4,
+    int? calibDias = 11,
+    bool revisaoVencida = false,
+    int alertas = 2,
+  }) =>
+      DadosTopo(
         veiculo: const Veiculo(
           id: 'v',
           apelido: 'Corsa',
@@ -24,9 +30,14 @@ void main() {
         odo: 169211,
         kmMes: 695,
         gastoMes: 414.55,
-        ultimaCalib: DateTime.now().subtract(const Duration(days: 11)),
-        prev: const PrevisaoRevisao(
-            alvoKm: 176710, faltamKm: 7499, mediaKmMes12: 1200),
+        ultimaCalib: calibDias == null
+            ? null
+            : DateTime.now().subtract(Duration(days: calibDias)),
+        prev: PrevisaoRevisao(
+            alvoKm: 176710,
+            faltamKm: revisaoVencida ? -300 : 7499,
+            mediaKmMes12: 1200,
+            vencida: revisaoVencida),
         progresso: const ProgressoRevisao(
             baseKm: 166710,
             alvoKm: 176710,
@@ -36,7 +47,7 @@ void main() {
         agora: DateTime.now(),
         escala: 1,
         consumo: consumo,
-        alertas: 2,
+        alertas: alertas,
         onAbastecimento: () {},
         onConsumo: () {},
         onFipe: () {},
@@ -114,5 +125,55 @@ void main() {
       await monta(t, build());
       expect(t.takeException(), isNull);
     }
+  });
+
+  testWidgets('Atenção mostra o alerta de lembretes e o total', (t) async {
+    await monta(t, LayoutAtencao(d: dados(), t: const AppStrings(Idioma.pt)));
+    expect(find.text('Uma coisa pede atenção'), findsOneWidget);
+    expect(find.text('Lembretes vencidos'), findsOneWidget);
+    expect(find.textContaining('7.499'), findsOneWidget); // revisão em "em dia"
+  });
+
+  testWidgets('Atenção soma revisão vencida e calibragem de 30+ dias',
+      (t) async {
+    await monta(
+        t,
+        LayoutAtencao(
+            d: dados(calibDias: 44, revisaoVencida: true),
+            t: const AppStrings(Idioma.pt)));
+    expect(find.text('3 coisas pedem atenção'), findsOneWidget);
+    expect(find.text('Revisão vencida'), findsOneWidget);
+    expect(find.textContaining('vale calibrar'), findsOneWidget);
+  });
+
+  testWidgets('Atenção sem nenhum alerta diz que está tudo em dia',
+      (t) async {
+    await monta(
+        t,
+        LayoutAtencao(
+            d: dados(alertas: 0, calibDias: 11),
+            t: const AppStrings(Idioma.pt)));
+    expect(find.text('Tudo em dia'), findsOneWidget);
+    expect(find.text('Lembretes vencidos'), findsNothing);
+    expect(find.text('EM DIA'), findsOneWidget);
+  });
+
+  testWidgets('Atenção não estoura com fonte 1,3× nem no tema claro',
+      (t) async {
+    await monta(
+        t,
+        LayoutAtencao(
+            d: dados(calibDias: 44, revisaoVencida: true),
+            t: const AppStrings(Idioma.pt)),
+        fonte: 1.3);
+    expect(t.takeException(), isNull);
+    AppColors.aplicarTema(TemaApp.daylight);
+    addTearDown(() => AppColors.aplicarTema(TemaApp.terracota));
+    await monta(
+        t,
+        LayoutAtencao(
+            d: dados(calibDias: 44, revisaoVencida: true),
+            t: const AppStrings(Idioma.pt)));
+    expect(t.takeException(), isNull);
   });
 }

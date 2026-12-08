@@ -39,9 +39,10 @@ class TemaNotifier extends AsyncNotifier<TemaApp> {
 
 /// Como a home mostra o veículo e os atalhos: painel digital, grade de tiles,
 /// barra de progresso (os 3 primeiros mudam só o topo) ou os layouts completos
-/// Racing (odômetro em destaque), Lista (guiada, com resumo) e Teclas (painel de
-/// teclas). Preferência local (não sincroniza).
-enum ModoTopo { painel, grade, progresso, racing, lista, teclas, cartoes }
+/// Racing (odômetro em destaque), Lista (guiada, com resumo), Teclas (painel de
+/// teclas), Cartões e Atenção (só o que pede ação). Preferência local (não
+/// sincroniza). Novo modo SEMPRE no fim: a escolha é salva pelo `name`.
+enum ModoTopo { painel, grade, progresso, racing, lista, teclas, cartoes, atencao }
 
 const _kModoTopo = 'modoTopo_v1';
 
