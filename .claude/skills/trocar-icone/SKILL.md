@@ -1,6 +1,6 @@
 ---
 name: trocar-icone
-description: Troca o ícone do launcher e/ou o logo interno do CarLog a partir de uma arte nova do usuário — tools/gerar_icone.py (autocrop + quadrado), flutter_launcher_icons e store/icon_512.png da Play Store. Usar quando o usuário mandar uma imagem para virar ícone ou logo do app. Não usar para publicar a versão (skill publicar-carlog) nem para trocar screenshots/gráfico de recurso da loja (arquivos em store/, sem script).
+description: Troca o ícone do launcher ou o logo interno do CarLog a partir de uma arte nova, incluindo o ícone 512 da Play Store. Usar quando o dono mandar imagem para virar ícone ou logo do CarLog. Não usar para publicar (publicar-carlog) nem para screenshots ou gráficos da loja.
 ---
 
 # Trocar ícone / logo — CarLog

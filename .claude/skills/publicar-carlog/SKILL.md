@@ -1,6 +1,6 @@
 ---
 name: publicar-carlog
-description: Publica uma versão nova do CarLog (/root/carlog_app) fechando o ciclo — audita a branch deepseek/* quando houver, analyze + testes, versão em 3 lugares (pubspec + texto em config_screen.dart + README), merge/push, CI verde, scripts/release.sh, docs (ATUALIZACOES + APRENDIZADOS + AGENTS §7) e entrega do link FIXO do APK. Usar ao terminar ou mesclar uma melhoria/bugfix aprovada ("publica", "manda o APK", "solta a versão", "mescla o PR da DeepSeek"). Não usar para mudança só de documentação/skills (commit + push, sem versão), nem para a Play Store (upload é do usuário), nem para compilar Android local.
+description: Publica uma versão nova do CarLog fechando o ciclo: revisão da branch deepseek/* quando houver, checagens, versão nos três lugares, CI, release.sh, docs e link fixo do APK. Usar ao terminar ou mesclar uma melhoria aprovada ("publica", "mescla o PR da DeepSeek"). Não usar para mudança só de documentação ou skills, Play Store ou build Android local.
 ---
 
 # Publicar versão — CarLog
