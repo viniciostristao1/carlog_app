@@ -1,0 +1,24 @@
+# /etc/systemd/system/carlog-ponte.service
+[Unit]
+Description=Caixa de comandos do CarLog (ponte chat -> app)
+After=network-online.target
+
+[Service]
+Type=simple
+User=carlogponte
+Group=carlogponte
+EnvironmentFile=/opt/carlog-ponte/.env
+ExecStart=/usr/bin/python3 -B /opt/carlog-ponte/servidor.py
+Restart=on-failure
+RestartSec=5
+MemoryHigh=40M
+MemoryMax=64M
+OOMScoreAdjust=500
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/carlog-ponte
+
+[Install]
+WantedBy=multi-user.target

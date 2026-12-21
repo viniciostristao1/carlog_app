@@ -2,6 +2,14 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-21 — v0.53.0: ponte com o chat (abastecimentos e calibragens)
+
+- Modelo copiado da ponte do Nestwallet (puxar-para-baixo, nada automático). App: `services/ponte.dart` (lógica pura `aplicarComandoCarlog` testável + rede); grava pelos notifiers (`salvar`/`remover`) por diff, para o `syncProvider` mandar à nuvem. Edição/exclusão por **ref** = fim do id (os ids de `novoId()` começam parecidos: timestamp; o fim é o aleatório). Comandos novos criam id `ponte-<idDoComando>` (repetir não duplica).
+- **Repo público:** endereço e chave NÃO ficam no código; o app guarda um "código de conexão" `https://…|chave` em `ponte_codigo_v1` (fora de `todosOsStores` e do backup, logo fora da nuvem). `ponte/` tem o servidor (sem segredo) e o manual.
+- Servidor separado do Nestwallet: serviço `carlog-ponte` (porta 8094, usuário `carlogponte`), rota `/carlog/*` no Caddy. Home ganhou `RefreshIndicator` (física `AlwaysScrollable`).
+- Gotcha de CLI: `odometro=12.345` é 12345 km (ponto de milhar), mas `litros=40.5` é decimal; só o odômetro tem essa regra.
+- Textos novos da tela (cartão em Configurações) estão só em pt-BR, fora de `AppStrings` (en/es pendente).
+
 ## 2026-12-08 — v0.52.0: modo de topo "Atenção" (layout só de estado)
 
 - Novo valor **no FIM** de `ModoTopo` (`prefs.dart`): a escolha é salva pelo `name`, então reordenar quebraria a preferência de quem já escolheu um modo. O botão do topo (`TopoModoBotao`) avança por `ModoTopo.values`, então o modo entra no ciclo sem mexer no seletor.

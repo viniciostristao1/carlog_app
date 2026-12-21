@@ -9,6 +9,7 @@ import '../../services/notifications.dart';
 import '../../services/prefs.dart';
 import '../../services/repositories.dart';
 import '../../theme/app_colors.dart';
+import 'ponte_card.dart';
 
 class ConfigScreen extends ConsumerWidget {
   const ConfigScreen({super.key});
@@ -46,6 +47,10 @@ class ConfigScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           const _NotificacoesCard(),
           const SizedBox(height: 24),
+          _tituloSecao('Ponte com o chat'),
+          const SizedBox(height: 8),
+          const PonteCard(),
+          const SizedBox(height: 24),
           _tituloSecao(t.secaoSobre),
           const SizedBox(height: 8),
           Card(
@@ -74,7 +79,7 @@ class ConfigScreen extends ConsumerWidget {
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
-                        Text('${t.appTagline} · v0.52.0',
+                        Text('${t.appTagline} · v0.53.0',
                             style:
                                 TextStyle(color: AppColors.dim, fontSize: 12.5)),
                       ],

@@ -32,6 +32,7 @@
 |---|---|---|---|---|
 | `publicar-carlog` | o ciclo tem muitos passos em ordem fixa (auditar branch da DeepSeek, versão, push, CI, `release.sh`, docs, link) e o texto "vX" de Configurações já ficou 4 versões atrasado | ao terminar/mesclar uma mudança aprovada ("publica", "manda o APK", "solta a versão") | seguir os passos da skill, um comando pesado por vez | `AGENTS.md` §1, §3–§5, `scripts/release.sh`, `.github/workflows/build-apk.yml` |
 | `trocar-icone` | o ícone/logo foi trocado 5 vezes (v0.26, 0.34, 0.37, 0.43, 0.46); cada vez exige script, `flutter_launcher_icons` e o `store/icon_512` | quando o usuário mandar uma arte nova de ícone ou logo | `tools/gerar_icone.py` → `dart run flutter_launcher_icons` → `store/icon_512.png` | `tools/gerar_icone.py`, `APRENDIZADOS.md` (v0.43.0 e v0.46.0) |
+| `ponte-carlog` | o dono pede no chat para lançar/corrigir/apagar abastecimento e calibragem; comando é real, vale só quando ele puxa a Home, e a foto pode estar velha | pedido sobre abastecimento, odômetro, litros, preço ou calibragem, ou "quanto gastei" | `consulta.py` → `carlog.py` → dono puxa → `resultados` | `ponte/LEIA-ME.md`, §6 |
 
 ## 1. Regras de ouro (NÃO violar)
 
@@ -104,6 +105,7 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 
 ## 6. Canal externo
 
+- **Ponte com o chat (v0.53.0, 2026-12-21):** o dono pede no chat do Claude e a IA lança, corrige e apaga **abastecimentos e calibragens** pelo app instalado: caixa na VPS (`/opt/carlog-ponte`), o app só busca quando o dono **puxa a Home para baixo**. Manual: [`ponte/LEIA-ME.md`](ponte/LEIA-ME.md); skill `ponte-carlog`. Repo público: endereço e chave **não** estão no repo (código de conexão só no celular e em `/opt/carlog-ponte/.env`). Mudou o formato dos comandos → `ponte.dart` + teste + `carlog.py` + manual juntos.
 - **DeepSeek:** só por branch/PR (§1). Ela não vê a memória do Claude: tudo que precisa está neste repositório.
 - **Firebase** (projeto `carlog-b4ef3`): login Google + Firestore, `kFirebaseConfigured = true` (`app/lib/firebase_config.dart`). Regras em `firestore.rules`; **o deploy das regras é
   manual** (colar no console — `FIREBASE.md`). Não troque projeto/chaves. Cada store local vira um campo JSON em `users/{uid}` (lista em `store_keys.dart`).
@@ -112,8 +114,8 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 
 ## 7. Estado atual (conferido em 2026-12-02)
 
-- **Versão:** `0.52.0+63` no `pubspec.yaml` = release *Latest* `v0.52.0` (2026-12-08; link fixo com HTTP 200). Repositório PÚBLICO, `main` sincronizado com o GitHub, nenhum PR aberto.
-- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **91 testes, todos verdes** (em 2026-12-08, com o guarda `versao_label_test`).
+- **Versão:** `0.53.0+64` no `pubspec.yaml` (2026-12-21; ponte com o chat para abastecimentos e calibragens — ver §6). Release anterior publicada: `v0.52.0`. Repositório PÚBLICO.
+- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **97 testes, todos verdes** (2026-12-21; 91 + 6 de `ponte_test.dart`).
 - **Corrigido na v0.51.1:** Configurações mostrava "v0.47.0" fixo desde a v0.48; agora mostra a versão real e o teste `versao_label_test.dart` trava pubspec × tela × README. Nenhum commit local pendente.
 - **Últimas versões:** v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
 - **CI:** `build-apk.yml` (push em `main` com `app/**`) só compila e publica em `ci-latest`; `build-aab.yml` é manual. Nenhum roda `analyze`/`test`.

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/strings.dart';
 import '../../models/veiculo.dart';
 import '../../services/alertas.dart';
+import '../../services/ponte.dart';
 import '../../services/prefs.dart';
 import '../../services/repositories.dart';
 import '../../theme/app_colors.dart';
@@ -71,7 +72,18 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
+        // Puxar para baixo = buscar o que o chat pediu (ponte; sem código, não faz nada).
+        child: RefreshIndicator(
+          onRefresh: () async {
+            final msg = await sincronizarPonte(ref);
+            if (msg != null && context.mounted) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(msg)));
+            }
+          },
+          child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             if (veiculo == null) ...[
@@ -95,6 +107,7 @@ class HomeScreen extends ConsumerWidget {
               const _OutrosCarros(),
             ],
           ],
+        ),
         ),
       ),
     );
