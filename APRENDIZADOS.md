@@ -2,6 +2,10 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-21 — v0.53.1: linhas do "Em dia" clicáveis
+
+- Bug do v0.52.0: `_ListaEmDia` era só texto. Agora cada linha é `(rótulo, valor, onTap)` com `InkWell` dentro de `Material(transparency)` + `Clip.antiAlias` (senão o splash fica por baixo da cor do cartão). Teste em `home_layouts_test.dart`. Lição: ao criar layout novo da home, todo item que parece botão precisa de `onTap` e de teste que toque.
+
 ## 2026-12-21 — v0.53.0: ponte com o chat (abastecimentos e calibragens)
 
 - Modelo copiado da ponte do Nestwallet (puxar-para-baixo, nada automático). App: `services/ponte.dart` (lógica pura `aplicarComandoCarlog` testável + rede); grava pelos notifiers (`salvar`/`remover`) por diff, para o `syncProvider` mandar à nuvem. Edição/exclusão por **ref** = fim do id (os ids de `novoId()` começam parecidos: timestamp; o fim é o aleatório). Comandos novos criam id `ponte-<idDoComando>` (repetir não duplica).

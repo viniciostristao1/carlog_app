@@ -114,8 +114,8 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 
 ## 7. Estado atual (conferido em 2026-12-02)
 
-- **Versão:** `0.53.0+64` no `pubspec.yaml` (2026-12-21; ponte com o chat para abastecimentos e calibragens — ver §6). Release anterior publicada: `v0.52.0`. Repositório PÚBLICO.
-- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **97 testes, todos verdes** (2026-12-21; 91 + 6 de `ponte_test.dart`).
+- **Versão:** `0.53.1+65` no `pubspec.yaml` (2026-12-21; v0.53.1 = linhas do "Em dia" clicáveis; v0.53.0 = ponte com o chat para abastecimentos e calibragens — ver §6). Repositório PÚBLICO.
+- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **98 testes, todos verdes** (2026-12-21; 91 + 6 de `ponte_test.dart` + 1 do toque no "Em dia").
 - **Corrigido na v0.51.1:** Configurações mostrava "v0.47.0" fixo desde a v0.48; agora mostra a versão real e o teste `versao_label_test.dart` trava pubspec × tela × README. Nenhum commit local pendente.
 - **Últimas versões:** v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
 - **CI:** `build-apk.yml` (push em `main` com `app/**`) só compila e publica em `ci-latest`; `build-aab.yml` é manual. Nenhum roda `analyze`/`test`.

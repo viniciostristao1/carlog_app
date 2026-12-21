@@ -16,6 +16,11 @@ void main() {
     int? calibDias = 11,
     bool revisaoVencida = false,
     int alertas = 2,
+    VoidCallback? onCalibragem,
+    VoidCallback? onFipe,
+    VoidCallback? onConsumo,
+    VoidCallback? onRevisoes,
+    VoidCallback? onLembretes,
   }) =>
       DadosTopo(
         veiculo: const Veiculo(
@@ -49,11 +54,11 @@ void main() {
         consumo: consumo,
         alertas: alertas,
         onAbastecimento: () {},
-        onConsumo: () {},
-        onFipe: () {},
-        onCalibragem: () {},
-        onRevisoes: () {},
-        onLembretes: () {},
+        onConsumo: onConsumo ?? () {},
+        onFipe: onFipe ?? () {},
+        onCalibragem: onCalibragem ?? () {},
+        onRevisoes: onRevisoes ?? () {},
+        onLembretes: onLembretes ?? () {},
         onEditarVeiculo: () {},
       );
 
@@ -156,6 +161,27 @@ void main() {
     expect(find.text('Tudo em dia'), findsOneWidget);
     expect(find.text('Lembretes vencidos'), findsNothing);
     expect(find.text('EM DIA'), findsOneWidget);
+  });
+
+  testWidgets('Atenção: cada linha de "em dia" abre a sua tela', (t) async {
+    final abertas = <String>[];
+    await monta(
+        t,
+        LayoutAtencao(
+            d: dados(
+              alertas: 0,
+              onCalibragem: () => abertas.add('calib'),
+              onFipe: () => abertas.add('fipe'),
+              onConsumo: () => abertas.add('consumo'),
+              onRevisoes: () => abertas.add('rev'),
+              onLembretes: () => abertas.add('lemb'),
+            ),
+            t: const AppStrings(Idioma.pt)));
+    for (final nome in ['Calibragem', 'Minha FIPE', 'Consumo / Média', 'Revisões', 'Lembretes']) {
+      await t.tap(find.text(nome).first);
+      await t.pump();
+    }
+    expect(abertas, ['calib', 'fipe', 'consumo', 'rev', 'lemb']);
   });
 
   testWidgets('Atenção não estoura com fonte 1,3× nem no tema claro',

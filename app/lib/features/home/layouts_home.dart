@@ -858,15 +858,16 @@ class LayoutAtencao extends StatelessWidget {
     ];
 
     // "Em dia": só o que não é alerta, com o valor atual de cada coisa.
-    final emDia = <(String, String)>[
+    // Cada linha abre a tela do assunto (como os botões dos outros modos).
+    final emDia = <(String, String, VoidCallback)>[
       if (!revisaoVencida && _valorRevisao() != null)
-        (t.catRevisoes, _valorRevisao()!),
-      if (d.consumo != null) (t.catConsumo, kmL(d.consumo!)),
+        (t.catRevisoes, _valorRevisao()!, d.onRevisoes),
+      if (d.consumo != null) (t.catConsumo, kmL(d.consumo!), d.onConsumo),
       if (!calibAlerta && d.ultimaCalib != null)
-        (t.catCalibragem, t.desdeAte(d.ultimaCalib!)),
+        (t.catCalibragem, t.desdeAte(d.ultimaCalib!), d.onCalibragem),
       if (d.veiculo.fipeValor != null)
-        (t.catFipe, moeda(d.veiculo.fipeValor!)),
-      if (!lembretesVencidos) (t.catLembretes, t.emDia),
+        (t.catFipe, moeda(d.veiculo.fipeValor!), d.onFipe),
+      if (!lembretesVencidos) (t.catLembretes, t.emDia, d.onLembretes),
     ];
 
     return Column(
@@ -1022,21 +1023,26 @@ class _CartaoAlerta extends StatelessWidget {
 }
 
 class _ListaEmDia extends StatelessWidget {
-  final List<(String, String)> linhas;
+  final List<(String, String, VoidCallback)> linhas;
   const _ListaEmDia({required this.linhas});
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.line),
       ),
-      child: Column(children: [
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(children: [
         for (var i = 0; i < linhas.length; i++) ...[
           if (i > 0) Divider(height: 1, color: AppColors.line),
-          Padding(
+          InkWell(
+            onTap: linhas[i].$3,
+            child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(children: [
               Icon(Icons.check_circle,
@@ -1059,10 +1065,14 @@ class _ListaEmDia extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: AppColors.dim, fontSize: 14)),
               ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right, size: 20, color: AppColors.dim),
             ]),
+          ),
           ),
         ],
       ]),
+      ),
     );
   }
 }
