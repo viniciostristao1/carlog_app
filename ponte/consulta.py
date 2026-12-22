@@ -6,6 +6,7 @@
   consulta.py calibragens [N] [CARRO]
   consulta.py resumo [AAAA-MM|AAAA] [CARRO]   (gasto, litros, preço médio, km/L aproximado)"""
 import json, os, sys, time
+os.environ['TZ'] = 'America/Sao_Paulo'; time.tzset()  # a VPS está em UTC
 X = os.environ.get('PONTE_EXTRATO', '/var/lib/carlog-ponte/extrato.json')
 try: d = json.load(open(X))
 except Exception: sys.exit('ainda não há foto: peça ao dono para puxar a tela inicial do app para baixo')

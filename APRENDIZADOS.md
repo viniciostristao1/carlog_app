@@ -2,6 +2,10 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-21 — ponte: hora da foto no fuso de Brasília (só servidor)
+
+- `ponte/consulta.py` mostrava a hora da última puxada em UTC (3 h adiantada). Fixado `America/Sao_Paulo` no script e copiado para `/opt`. Sem versão nova do app.
+
 ## 2026-12-21 — v0.53.1: linhas do "Em dia" clicáveis
 
 - Bug do v0.52.0: `_ListaEmDia` era só texto. Agora cada linha é `(rótulo, valor, onTap)` com `InkWell` dentro de `Material(transparency)` + `Clip.antiAlias` (senão o splash fica por baixo da cor do cartão). Teste em `home_layouts_test.dart`. Lição: ao criar layout novo da home, todo item que parece botão precisa de `onTap` e de teste que toque.
