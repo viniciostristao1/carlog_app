@@ -130,7 +130,7 @@ class _VeiculoFormScreenState extends ConsumerState<VeiculoFormScreen> {
           TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: Text(ref.read(stringsProvider).excluir,
-                  style: const TextStyle(color: AppColors.danger))),
+                  style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -152,7 +152,7 @@ class _VeiculoFormScreenState extends ConsumerState<VeiculoFormScreen> {
           if (widget.veiculo != null)
             IconButton(
               tooltip: t.excluirCarro,
-              icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              icon: Icon(Icons.delete_outline, color: AppColors.danger),
               onPressed: _excluir,
             ),
         ],
@@ -199,7 +199,7 @@ class _VeiculoFormScreenState extends ConsumerState<VeiculoFormScreen> {
             style: TextStyle(
                 color: AppColors.text,
                 fontSize: 14,
-                fontWeight: FontWeight.w700)),
+                fontWeight: FontWeight.w600)),
       );
 
   Widget _campo(
@@ -260,7 +260,7 @@ class _CartaoIdentidade extends ConsumerWidget {
             Row(
               children: [
                 Icon(Icons.directions_car_filled,
-                    color: AppColors.leg(AppColors.catFipe)),
+                    color: AppColors.accent),
                 const SizedBox(width: 10),
                 Expanded(
                   child: temIdentidade
@@ -273,7 +273,7 @@ class _CartaoIdentidade extends ConsumerWidget {
                                 style: TextStyle(
                                     color: AppColors.text,
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w700)),
+                                    fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text(
                               [
@@ -299,9 +299,6 @@ class _CartaoIdentidade extends ConsumerWidget {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: onBuscar,
-                style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.catFipe,
-                    foregroundColor: const Color(0xFF160A2B)),
                 icon: const Icon(Icons.search),
                 label: Text(t.pesquisarCarro),
               ),

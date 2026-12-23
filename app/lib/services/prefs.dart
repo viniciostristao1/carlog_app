@@ -10,9 +10,10 @@ import '../theme/app_colors.dart';
 
 // ─────────────────────────────── Tema ───────────────────────────────
 
-const _kTema = 'tema_v1';
+/// v2 (dez/2026): os temas antigos saíram, então todos começam em Colheita; dali em diante vale a escolha feita em Configurações.
+const _kTema = 'tema_v2';
 
-/// Tema escolhido. Padrão = Terracota (azul-marinho + coral).
+/// Tema escolhido. Padrão = Colheita.
 final temaProvider =
     AsyncNotifierProvider<TemaNotifier, TemaApp>(TemaNotifier.new);
 
@@ -21,10 +22,9 @@ class TemaNotifier extends AsyncNotifier<TemaApp> {
   Future<TemaApp> build() async {
     final prefs = await SharedPreferences.getInstance();
     final s = prefs.getString(_kTema);
-    final norm = s == 'blueprint' ? 'terracota' : s;
     return TemaApp.values.firstWhere(
-      (t) => t.name == norm,
-      orElse: () => TemaApp.terracota,
+      (t) => t.name == s,
+      orElse: () => TemaApp.colheita,
     );
   }
 
@@ -37,16 +37,13 @@ class TemaNotifier extends AsyncNotifier<TemaApp> {
 
 // ─────────────────────────── Modo do topo (home) ───────────────────────────
 
-/// Como a home mostra o veículo e os atalhos: painel digital, grade de tiles,
-/// barra de progresso (os 3 primeiros mudam só o topo) ou os layouts completos
-/// Racing (odômetro em destaque), Lista (guiada, com resumo), Teclas (painel de
-/// teclas), Cartões e Atenção (só o que pede ação). Preferência local (não
-/// sincroniza). Novo modo SEMPRE no fim: a escolha é salva pelo `name`.
-enum ModoTopo { painel, grade, progresso, racing, lista, teclas, cartoes, atencao }
+/// Os dois modos da tela inicial (botão Grade | Atenção no topo): **grade** = um
+/// cartão por assunto; **atencao** = só o que pede ação. Preferência local (não
+/// sincroniza), salva pelo `name`; modo antigo que não existe mais vira Grade.
+enum ModoTopo { grade, atencao }
 
 const _kModoTopo = 'modoTopo_v1';
 
-/// Modo escolhido para o topo. Padrão = painel digital.
 final modoTopoProvider =
     AsyncNotifierProvider<ModoTopoNotifier, ModoTopo>(ModoTopoNotifier.new);
 
@@ -57,13 +54,47 @@ class ModoTopoNotifier extends AsyncNotifier<ModoTopo> {
     final s = prefs.getString(_kModoTopo);
     return ModoTopo.values.firstWhere(
       (m) => m.name == s,
-      orElse: () => ModoTopo.painel,
+      orElse: () => ModoTopo.grade,
     );
   }
 
   Future<void> definir(ModoTopo m) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kModoTopo, m.name);
+    state = AsyncData(m);
+  }
+}
+
+// ─────────────────────── Aviso de calibragem adiado ───────────────────────
+
+const _kCalibAdiada = 'calib_adiada_v1';
+
+/// "Lembrar em 7 dias" no aviso de calibragem: id do carro → até quando o aviso
+/// fica quieto. Local do aparelho.
+final calibAdiadaProvider =
+    AsyncNotifierProvider<CalibAdiadaNotifier, Map<String, DateTime>>(
+        CalibAdiadaNotifier.new);
+
+class CalibAdiadaNotifier extends AsyncNotifier<Map<String, DateTime>> {
+  @override
+  Future<Map<String, DateTime>> build() async {
+    final prefs = await SharedPreferences.getInstance();
+    final m = <String, DateTime>{};
+    for (final e in prefs.getStringList(_kCalibAdiada) ?? const <String>[]) {
+      final i = e.lastIndexOf('|');
+      final d = i < 0 ? null : DateTime.tryParse(e.substring(i + 1));
+      if (d != null) m[e.substring(0, i)] = d;
+    }
+    return m;
+  }
+
+  /// [ate] nulo = volta a avisar.
+  Future<void> definir(String veiculoId, DateTime? ate) async {
+    final m = {...(state.value ?? const <String, DateTime>{})};
+    ate == null ? m.remove(veiculoId) : m[veiculoId] = ate;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kCalibAdiada,
+        [for (final e in m.entries) '${e.key}|${e.value.toIso8601String()}']);
     state = AsyncData(m);
   }
 }

@@ -203,7 +203,7 @@ class _FipeSeletorState extends ConsumerState<FipeSeletor> {
             ),
             child: Text(_erro!,
                 style:
-                    const TextStyle(color: AppColors.danger, fontSize: 13)),
+                    TextStyle(color: AppColors.danger, fontSize: 13)),
           ),
         ],
       ],
@@ -365,7 +365,7 @@ class _CartaoResultado extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.catFipe.withValues(alpha: 0.12),
+        color: AppColors.accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -373,9 +373,9 @@ class _CartaoResultado extends StatelessWidget {
         children: [
           Text(resultado.valorTexto,
               style: TextStyle(
-                  color: AppColors.leg(AppColors.catFipe),
+                  color: AppColors.accent,
                   fontSize: 28,
-                  fontWeight: FontWeight.w800)),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text('${resultado.marca} ${resultado.modelo} · ${resultado.anoModelo}',
               style: TextStyle(color: AppColors.text, fontSize: 13.5)),

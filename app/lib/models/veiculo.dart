@@ -105,6 +105,22 @@ class Veiculo {
     return mm.isNotEmpty ? mm : 'Meu carro';
   }
 
+  /// Nome para o topo da tela: o apelido, ou só o começo do modelo da FIPE
+  /// ("Onix Hatch LT 1.0 8V" → "Onix"; "Grand Siena ..." → "Grand Siena").
+  String get nomeCurto {
+    if (apelido.trim().isNotEmpty) return apelido.trim();
+    final p = modelo.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (p.isEmpty) return marcaCurta.isNotEmpty ? marcaCurta : 'Meu carro';
+    const compostos = {'grand', 'novo', 'new', 'santa', 'land', 'range', 'gran'};
+    final n = compostos.contains(p.first.toLowerCase()) && p.length > 1 ? '${p[0]} ${p[1]}' : p.first;
+    // a FIPE às vezes traz tudo em maiúsculas; siglas curtas (HB20, C3) ficam
+    if (n.length <= 4 || n != n.toUpperCase() || n.contains(RegExp(r'\d'))) return n;
+    return n.split(' ').map((w) => w[0] + w.substring(1).toLowerCase()).join(' ');
+  }
+
+  /// "GM - Chevrolet" → "Chevrolet".
+  String get marcaCurta => marca.split(' - ').last.trim();
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'apelido': apelido,

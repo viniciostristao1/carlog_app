@@ -72,7 +72,7 @@ class _PonteCardState extends State<PonteCard> {
                   Icon(Icons.check_circle, color: AppColors.accent, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Conectado', style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700)),
+                    child: Text('Conectado', style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
                   ),
                   TextButton(onPressed: _remover, child: const Text('Desconectar')),
                 ],

@@ -12,6 +12,7 @@ import '../../theme/app_colors.dart';
 import '../../util/consumo.dart';
 import '../../util/format.dart';
 import '../../util/ids.dart';
+import '../../util/messenger.dart';
 import '../../widgets/campo_sugestoes.dart';
 import 'itens_sugeridos.dart';
 
@@ -264,14 +265,14 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
             const SizedBox(height: 8),
             ListTile(
               leading: Icon(Icons.photo_camera_outlined,
-                  color: AppColors.leg(AppColors.catRevisoes)),
+                  color: AppColors.accent),
               title: Text(ref.read(stringsProvider).tirarFoto,
                   style: TextStyle(color: AppColors.text)),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
               leading: Icon(Icons.photo_library_outlined,
-                  color: AppColors.leg(AppColors.catRevisoes)),
+                  color: AppColors.accent),
               title: Text(ref.read(stringsProvider).escolherGaleria,
                   style: TextStyle(color: AppColors.text)),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
@@ -351,29 +352,12 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
   }
 
   Future<void> _excluir() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(ref.read(stringsProvider).excluirRevisao),
-        content: Text(widget.original?.titulo.isNotEmpty == true
-            ? widget.original!.titulo
-            : dataLonga(_data)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(ref.read(stringsProvider).cancelar)),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(ref.read(stringsProvider).excluir,
-                  style: const TextStyle(color: AppColors.danger))),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await ref.read(revisoesProvider.notifier).remover(widget.original!.id);
-      if (mounted) Navigator.of(context).pop();
-    }
+    final n = ref.read(revisoesProvider.notifier);
+    final t = ref.read(stringsProvider);
+    final r = widget.original!;
+    await n.remover(r.id);
+    if (mounted) Navigator.of(context).pop();
+    avisarComDesfazer(t.apagado, t.desfazer, () => n.salvar(r));
   }
 
   Future<void> _salvar() async {
@@ -415,12 +399,13 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
     final sugOdo = _sugestaoOdo();
     return Scaffold(
       appBar: AppBar(
+        title: Text(_ehRevisao ? t.revisao : t.reparo),
         actions: [
           _marcadorRevisao(t),
           if (widget.original != null)
             IconButton(
               tooltip: t.excluir,
-              icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              icon: Icon(Icons.delete_outline, color: AppColors.danger),
               onPressed: _excluir,
             ),
         ],
@@ -455,9 +440,6 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
                   onDeleted: () => setState(() => _ocultarSugestaoOdo = true),
                   deleteIconColor: AppColors.dim,
                   deleteButtonTooltipMessage: 'Dispensar',
-                  backgroundColor: AppColors.accent.withValues(alpha: 0.14),
-                  side: BorderSide(
-                      color: AppColors.accent.withValues(alpha: 0.4)),
                   onPressed: () => _aplicarSugestaoOdo(sugOdo),
                 ),
               ),
@@ -471,8 +453,6 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
                   label: const Text('Desfazer',
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                   avatar: const Icon(Icons.undo, size: 16),
-                  backgroundColor: AppColors.surface2,
-                  side: BorderSide(color: AppColors.line),
                   onPressed: _desfazerSugestaoOdo,
                 ),
               ),
@@ -481,7 +461,6 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
             controller: _local,
             label: t.oficinaConcessionaria,
             hint: t.oficinaHint,
-            cor: AppColors.leg(AppColors.catRevisoes),
             sugestoes: _oficinasAnteriores(),
           ),
           const SizedBox(height: 4),
@@ -490,7 +469,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
                 style: TextStyle(
                     color: AppColors.text,
                     fontSize: 14,
-                    fontWeight: FontWeight.w700)),
+                    fontWeight: FontWeight.w600)),
             const Spacer(),
             if (_itens.isNotEmpty)
               TextButton.icon(
@@ -520,11 +499,6 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
                     onDeleted: () => setState(() => _ocultarRepetir = true),
                     deleteIconColor: AppColors.dim,
                     deleteButtonTooltipMessage: 'Dispensar',
-                    backgroundColor:
-                        AppColors.leg(AppColors.catRevisoes).withValues(alpha: 0.14),
-                    side: BorderSide(
-                        color: AppColors.leg(AppColors.catRevisoes)
-                            .withValues(alpha: 0.4)),
                     onPressed: () => _aplicarRepetir(u),
                   );
                 }),
@@ -540,8 +514,6 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.w600)),
                   avatar: const Icon(Icons.undo, size: 16),
-                  backgroundColor: AppColors.surface2,
-                  side: BorderSide(color: AppColors.line),
                   onPressed: _desfazerAutoItens,
                 ),
               ),
@@ -583,18 +555,13 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
+              runSpacing: 2,
               children: _sugestoesItens()
                   .map((n) => ActionChip(
                         avatar: Icon(Icons.add,
                             size: 16,
-                            color: AppColors.leg(AppColors.catRevisoes)),
+                            color: AppColors.accent),
                         label: Text(n),
-                        backgroundColor: AppColors.surface2,
-                        labelStyle: TextStyle(
-                            color: AppColors.leg(AppColors.catRevisoes),
-                            fontSize: 12.5),
-                        side: BorderSide(color: AppColors.line),
                         onPressed: () => setState(() {
                           _itens.add(n);
                           _itemCtrl.clear();
@@ -607,7 +574,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
+              runSpacing: 2,
               children: _itens.asMap().entries.map((e) {
                 // Toque no chip = editar nome/preço; X = remover.
                 return InputChip(
@@ -631,7 +598,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
                   style: TextStyle(
                       color: AppColors.text,
                       fontSize: 14,
-                      fontWeight: FontWeight.w700)),
+                      fontWeight: FontWeight.w600)),
               const Spacer(),
               if (_texto.text.trim().isNotEmpty)
                 TextButton.icon(
@@ -665,7 +632,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 14,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextField(
             controller: _observacao,
@@ -695,9 +662,9 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
             onChanged: (v) => setState(() => _ehRevisao = v ?? false),
             visualDensity: VisualDensity.compact,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            activeColor: AppColors.catRevisoes,
+            activeColor: AppColors.accent,
             side: BorderSide(
-                color: _ehRevisao ? AppColors.catRevisoes : AppColors.dim,
+                color: _ehRevisao ? AppColors.accent : AppColors.dim,
                 width: 1.5),
           ),
           const SizedBox(width: 2),
@@ -836,7 +803,7 @@ class _OcrReviewSheetState extends State<_OcrReviewSheet> {
                     style: TextStyle(
                         color: AppColors.text,
                         fontSize: 18,
-                        fontWeight: FontWeight.w700)),
+                        fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -879,7 +846,7 @@ class _OcrReviewSheetState extends State<_OcrReviewSheet> {
                         onChanged: (v) => setState(() => _sel[i] = v ?? false),
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        activeColor: AppColors.catRevisoes,
+                        activeColor: AppColors.accent,
                         controlAffinity: ListTileControlAffinity.leading,
                         title: Text(it.descricao,
                             style: TextStyle(
@@ -919,9 +886,6 @@ class _OcrReviewSheetState extends State<_OcrReviewSheet> {
                   }
                   Navigator.pop(context, out);
                 },
-                style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.catRevisoes,
-                    foregroundColor: Colors.white),
                 child: Text(t.importarN(marcados)),
               ),
             ],

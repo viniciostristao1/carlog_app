@@ -21,6 +21,9 @@ Nada roda sozinho (mesma regra do Nestwallet: sem polling, sem envio automático
 ⚠️ Comando enfileirado é **real** e vale na próxima puxada. Não existe "desfazer" pela caixa (para tirar um comando ainda não aplicado, edite `cmds` em `/var/lib/carlog-ponte/estado.json`, mantendo dono `carlogponte` e modo 640). Não enfileire teste no banco do dono.
 Regras do app: dois entre litros, preço e total bastam (o terceiro é calculado); campo vazio (`odometro=`) apaga o valor; pressão entre 5 e 80 psi; data não pode ser futura (+1 dia); "carro" = apelido, placa ou modelo, ou `-` para o carro selecionado no app; repetir um comando já aplicado não duplica.
 
+## Abastecimento também é gasto no Nestwallet
+Pedido do dono (23/12/2026): um pedido de abastecimento no chat lança no CarLog (km, litros, valor, posto) **e** no Nestwallet (só o valor, em Carro → Gasolina). São dois comandos em duas caixas; nenhum app fala com o outro. Passo a passo e o que fazer quando faltam os litros: skill `ponte-carlog`. O que ele lança **pelo app** entra só naquele app.
+
 ## Peças
 - **App** (v0.53.0+): `app/lib/services/ponte.dart` (aplica os comandos; testes em `app/test/ponte_test.dart`), cartão em Configurações → "Ponte com o chat" (`features/config/ponte_card.dart`) e puxar-para-baixo na Home.
 - **Servidor** (esta pasta é a fonte; `/opt/carlog-ponte/` é a cópia em uso): `servidor.py` (stdlib), serviço systemd `carlog-ponte` (`carlog-ponte.service`; usuário `carlogponte`, 127.0.0.1:8094, MemoryMax 64M), rota `/carlog/*` no Caddy da VPS (só HTTPS; o mesmo Caddy atende outros apps: não mexa nas outras rotas; backup `Caddyfile.bak-20261221-carlog-ponte`). Rotas: `GET /saude` (sem chave), `GET /pendentes`, `POST /feito`, `POST /extrato` (Bearer). Dados em `/var/lib/carlog-ponte/` (`estado.json`, `extrato.json`).

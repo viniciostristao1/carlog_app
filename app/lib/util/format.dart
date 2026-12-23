@@ -14,6 +14,7 @@ String localeDatas = 'pt_BR';
 
 String moeda(num v) => _moeda.format(v);
 String reais2(num v) => 'R\$ ${_num2.format(v)}';
+String reais0(num v) => 'R\$ ${_num0.format(v)}';
 String litros(num v) => '${_num1.format(v)} L';
 String km(num v) => '${_num0.format(v)} km';
 String kmL(num v) => '${_num1.format(v)} km/L';
@@ -28,11 +29,24 @@ String dataLonga(DateTime d) {
     case 'es_ES':
       return DateFormat("d 'de' MMM y", 'es_ES').format(d);
     default:
-      return DateFormat("d 'de' MMM. y", 'pt_BR').format(d);
+      return DateFormat("d 'de' MMM y", 'pt_BR').format(d);
   }
 }
 
 String dataCurta(DateTime d) => _dataCurta.format(d);
+
+/// "19 ago" (ou "19 ago 27", se for de outro ano) — para cartões estreitos.
+String diaMes(DateTime d, {DateTime? agora}) {
+  final mes = DateFormat('MMM', localeDatas).format(d).replaceAll('.', '').toLowerCase();
+  final base = '${d.day} $mes';
+  return d.year == (agora ?? DateTime.now()).year ? base : '$base ${(d.year % 100).toString().padLeft(2, '0')}';
+}
+
+/// "jul", "ago" — rótulo do gráfico.
+String mesCurto(DateTime d) => DateFormat('MMM', localeDatas).format(d).replaceAll('.', '').toLowerCase();
+
+/// "dezembro" — nome do mês por extenso, em minúsculas no meio da frase.
+String nomeMes(DateTime d) => DateFormat('MMMM', localeDatas).format(d);
 
 /// "Novembro de 2026" (no idioma atual) — título da seção "Média por mês".
 String mesAno(DateTime d) {

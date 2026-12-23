@@ -8,7 +8,13 @@ import '../../services/repositories.dart';
 import '../../theme/app_colors.dart';
 import '../../util/format.dart';
 import '../../util/ids.dart';
+import '../../util/messenger.dart';
+import '../../widgets/pecas.dart';
 import '../../widgets/stepper_num.dart';
+
+/// Folha de registrar uma calibragem (também usada pela tela inicial).
+Future<void> abrirRegistroCalibragem(BuildContext context, Veiculo? veiculo) =>
+    abrirFolha(context, _RegistrarSheet(veiculo: veiculo));
 
 class CalibragemScreen extends ConsumerWidget {
   const CalibragemScreen({super.key});
@@ -24,9 +30,7 @@ class CalibragemScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.calibragem)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _abrirSheet(context, _RegistrarSheet(veiculo: v)),
-        backgroundColor: AppColors.catCalibragem,
-        foregroundColor: const Color(0xFF04221E),
+        onPressed: () => abrirRegistroCalibragem(context, v),
         icon: const Icon(Icons.add),
         label: Text(t.registrar),
       ),
@@ -37,7 +41,7 @@ class CalibragemScreen extends ConsumerWidget {
             veiculo: v,
             onEditar: v == null
                 ? null
-                : () => _abrirSheet(context, _EditarPressaoSheet(veiculo: v)),
+                : () => abrirFolha(context, _EditarPressaoSheet(veiculo: v)),
           ),
           const SizedBox(height: 14),
           _CartaoUltima(ultima: ultima),
@@ -47,12 +51,11 @@ class CalibragemScreen extends ConsumerWidget {
                 style: TextStyle(
                     color: AppColors.text,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700)),
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             ...log.map((c) => _LinhaCalibragem(
                   c: c,
-                  onExcluir: () =>
-                      ref.read(calibragemProvider.notifier).remover(c.id),
+                  onExcluir: () => _apagar(ref, c),
                 )),
           ],
         ],
@@ -60,15 +63,11 @@ class CalibragemScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _abrirSheet(BuildContext context, Widget sheet) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => sheet,
-    );
+  Future<void> _apagar(WidgetRef ref, Calibragem c) async {
+    final n = ref.read(calibragemProvider.notifier);
+    final t = ref.read(stringsProvider);
+    await n.remover(c.id);
+    avisarComDesfazer(t.apagado, t.desfazer, () => n.salvar(c));
   }
 }
 
@@ -86,7 +85,7 @@ class _CartaoPressao extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Row(children: [
             Icon(Icons.info_outline,
-                color: AppColors.leg(AppColors.catCalibragem)),
+                color: AppColors.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -118,7 +117,7 @@ class _CartaoPressao extends ConsumerWidget {
                       size: 18),
                   label: Text(semPressao ? t.definir : t.editar),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.leg(AppColors.catCalibragem),
+                    foregroundColor: AppColors.accent,
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
@@ -145,9 +144,9 @@ class _CartaoPressao extends ConsumerWidget {
         children: [
           Text(psi != null ? n1(psi) : '—',
               style: TextStyle(
-                  color: AppColors.leg(AppColors.catCalibragem),
+                  color: AppColors.accent,
                   fontSize: 20,
-                  fontWeight: FontWeight.w800)),
+                  fontWeight: FontWeight.w600)),
           Text('psi',
               style: TextStyle(color: AppColors.dim, fontSize: 11)),
           const SizedBox(height: 1),
@@ -172,8 +171,8 @@ class _CartaoUltima extends ConsumerWidget {
         child: Row(
           children: [
             Icon(alerta ? Icons.warning_amber_rounded : Icons.tire_repair,
-                color: AppColors.leg(
-                    alerta ? AppColors.warn : AppColors.catCalibragem)),
+                color: 
+                    alerta ? AppColors.warn : AppColors.accent),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -189,13 +188,13 @@ class _CartaoUltima extends ConsumerWidget {
                     style: TextStyle(
                         color: AppColors.text,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700),
+                        fontWeight: FontWeight.w600),
                   ),
                   if (alerta) ...[
                     const SizedBox(height: 2),
                     Text(t.valeCalibrar,
                         style: TextStyle(
-                            color: AppColors.leg(AppColors.warn), fontSize: 12)),
+                            color: AppColors.warn, fontSize: 12)),
                   ],
                 ],
               ),
@@ -228,7 +227,7 @@ class _LinhaCalibragem extends StatelessWidget {
       child: Row(
         children: [
           Icon(Icons.tire_repair,
-              color: AppColors.leg(AppColors.catCalibragem), size: 20),
+              color: AppColors.accent, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -302,7 +301,7 @@ class _EditarPressaoSheetState extends ConsumerState<_EditarPressaoSheet> {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 18,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
@@ -310,7 +309,7 @@ class _EditarPressaoSheetState extends ConsumerState<_EditarPressaoSheet> {
                 label: t.dianteiro,
                 valor: _dianteira,
                 sufixo: 'psi',
-                cor: AppColors.leg(AppColors.catCalibragem),
+                cor: AppColors.accent,
                 onChanged: (v) => setState(() => _dianteira = v),
               ),
             ),
@@ -320,19 +319,13 @@ class _EditarPressaoSheetState extends ConsumerState<_EditarPressaoSheet> {
                 label: t.traseiro,
                 valor: _traseira,
                 sufixo: 'psi',
-                cor: AppColors.leg(AppColors.catCalibragem),
+                cor: AppColors.accent,
                 onChanged: (v) => setState(() => _traseira = v),
               ),
             ),
           ]),
           const SizedBox(height: 18),
-          FilledButton(
-            onPressed: _salvar,
-            style: FilledButton.styleFrom(
-                backgroundColor: AppColors.catCalibragem,
-                foregroundColor: const Color(0xFF04221E)),
-            child: Text(t.salvar),
-          ),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: _salvar, child: Text(t.salvar))),
         ],
       ),
     );
@@ -403,7 +396,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 18,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 16),
           InkWell(
             onTap: _escolherData,
@@ -432,7 +425,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                 label: t.dianteiro,
                 valor: _dianteira,
                 sufixo: 'psi',
-                cor: AppColors.leg(AppColors.catCalibragem),
+                cor: AppColors.accent,
                 onChanged: (v) => setState(() => _dianteira = v),
               ),
             ),
@@ -442,7 +435,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
                 label: t.traseiro,
                 valor: _traseira,
                 sufixo: 'psi',
-                cor: AppColors.leg(AppColors.catCalibragem),
+                cor: AppColors.accent,
                 onChanged: (v) => setState(() => _traseira = v),
               ),
             ),
@@ -454,13 +447,7 @@ class _RegistrarSheetState extends ConsumerState<_RegistrarSheet> {
             decoration: InputDecoration(labelText: t.observacaoOpcional),
           ),
           const SizedBox(height: 18),
-          FilledButton(
-            onPressed: _salvar,
-            style: FilledButton.styleFrom(
-                backgroundColor: AppColors.catCalibragem,
-                foregroundColor: const Color(0xFF04221E)),
-            child: Text(t.salvar),
-          ),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: _salvar, child: Text(t.salvar))),
         ],
       ),
     );

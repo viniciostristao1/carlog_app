@@ -48,16 +48,16 @@ class AppStrings {
   String get limparAbastecimentosTitulo =>
       _s('Limpar abastecimentos', 'Clear fill-ups', 'Limpiar cargas');
   String get limparAbastecimentosMsg => _s(
-    'Excluir TODOS os abastecimentos deste carro? Não dá para desfazer.',
-    'Delete ALL fill-ups for this car? This cannot be undone.',
-    'Eliminar TODAS las cargas de este auto? No se puede deshacer.',
+    'Excluir TODOS os abastecimentos deste carro?',
+    'Delete ALL fill-ups for this car?',
+    '¿Eliminar TODAS las cargas de este auto?',
   );
   String get limparHistoricoTitulo =>
       _s('Limpar histórico', 'Clear history', 'Limpiar historial');
   String get limparHistoricoMsg => _s(
-    'Excluir TODO o histórico de revisões deste carro? Não dá para desfazer.',
-    'Delete ALL service history for this car? This cannot be undone.',
-    'Eliminar TODO el historial de revisiones de este auto? No se puede deshacer.',
+    'Excluir TODO o histórico de revisões deste carro?',
+    'Delete ALL service history for this car?',
+    '¿Eliminar TODO el historial de revisiones de este auto?',
   );
   String get nadaEncontrado =>
       _s('Nada encontrado.', 'Nothing found.', 'Nada encontrado.');
@@ -84,33 +84,15 @@ class AppStrings {
   String get adicionarCarro => _s('Adicionar carro', 'Add car', 'Agregar auto');
 
   // botões redondos (home)
-  String get catAbastecimento => _s('Abastecimento', 'Fill-up', 'Carga');
-  String get catConsumo => _s('Consumo / Média', 'Fuel economy', 'Consumo');
   String get catRevisoes => _s('Revisões', 'Service', 'Revisiones');
   String get catFipe => _s('Minha FIPE', 'My value', 'Mi valor');
   String get catCalibragem => _s('Calibragem', 'Tire pressure', 'Presión');
   String get catLembretes => _s('Lembretes', 'Reminders', 'Recordatorios');
 
   // stats do cabeçalho
-  String get statOdometro => _s('Odômetro', 'Odometer', 'Odómetro');
-  String get statKmMes => _s('Km no mês', 'Km this month', 'Km del mes');
-  String get statCombustivelMes =>
-      _s('Combustível/mês', 'Fuel/month', 'Combustible/mes');
-  String get statFipe => _s('FIPE', 'Value', 'Valor');
-  String get statCalibragem => _s('Calibragem', 'Tires', 'Presión');
-  String get statPrevRevisao =>
-      _s('Prev. revisão', 'Next service', 'Próx. revisión');
 
   // seletor do modo de exibição do topo (home)
-  String get modoExibicao =>
-      _s('Modo de exibição', 'Display mode', 'Modo de vista');
-  String get modoPainel => _s('Painel', 'Panel', 'Panel');
   String get modoGrade => _s('Grade', 'Grid', 'Cuadrícula');
-  String get modoProgresso => _s('Progresso', 'Progress', 'Progreso');
-  String get modoRacing => _s('Racing', 'Racing', 'Racing');
-  String get modoLista => _s('Lista', 'List', 'Lista');
-  String get modoTeclas => _s('Teclas', 'Keys', 'Teclas');
-  String get modoCartoes => _s('Cartões', 'Cards', 'Tarjetas');
   String get modoAtencao => _s('Atenção', 'Attention', 'Atención');
   // layout "Atenção" (home): só o que pede ação
   String atencaoTitulo(int n) => n == 0
@@ -120,28 +102,15 @@ class AppStrings {
               'Una cosa requiere atención')
           : _s('$n coisas pedem atenção', '$n things need attention',
               '$n cosas requieren atención');
-  String get atencaoRestoEmDia => _s('O resto do carro está em dia.',
-      'The rest of the car is up to date.', 'El resto del auto está al día.');
   String get atencaoTudoOk => _s(
       'Nenhum alerta. Tudo certo com o carro.',
       'No alerts. The car is all set.',
       'Sin alertas. Todo está bien con el auto.');
   String get precisaAtencao => _s('Precisa de atenção', 'Needs attention',
       'Requiere atención');
-  String get lembretesVencidos => _s('Lembretes vencidos', 'Overdue reminders',
-      'Recordatorios vencidos');
   String get revisaoVencida =>
       _s('Revisão vencida', 'Service overdue', 'Revisión vencida');
-  String get toqueParaResolver => _s(
-      'toque para resolver', 'tap to resolve', 'toca para resolver');
-  String get toqueParaRegistrar => _s(
-      'toque para registrar', 'tap to log it', 'toca para registrar');
-  String get atalhos => _s('Atalhos', 'Shortcuts', 'Atajos');
   String get emDia => _s('em dia', 'up to date', 'al día');
-  String vencidos(int n) => _s('$n vencidos', '$n overdue', '$n vencidos');
-  String get meta => _s('meta', 'target', 'meta');
-  String get unidadeDias => _s('dias', 'days', 'días');
-  String get vencida => _s('Vencida', 'Overdue', 'Vencida');
 
   // ───────────────────────────── config ─────────────────────────────
   String get configuracoes => _s('Configurações', 'Settings', 'Configuración');
@@ -161,9 +130,9 @@ class AppStrings {
     'Guarda un archivo con todos tus datos y restáuralo cuando quieras — incluso sin la nube.',
   );
   String get exportarBackup =>
-      _s('Exportar backup', 'Export backup', 'Exportar copia');
+      _s('Exportar', 'Export', 'Exportar');
   String get importarBackup =>
-      _s('Importar backup', 'Import backup', 'Importar copia');
+      _s('Importar', 'Import', 'Importar');
   String get importando => _s('Importando…', 'Importing…', 'Importando…');
   String backupImportadoN(int n) => _s(
     n == 0
@@ -194,12 +163,8 @@ class AppStrings {
   );
   String get tema => _s('Tema', 'Theme', 'Tema');
   String nomeTema(TemaApp tema) => switch (tema) {
-    TemaApp.ambar => _s('Âmbar', 'Amber', 'Ámbar'),
-    TemaApp.azul => _s('Azul', 'Blue', 'Azul'),
-    TemaApp.madeira => _s('Madeira', 'Wood', 'Madera'),
-    TemaApp.terracota => _s('Terracota', 'Terracota', 'Terracota'),
-    TemaApp.neonDrift => _s('Neon Drift', 'Neon Drift', 'Neon Drift'),
-    TemaApp.daylight => _s('Daylight', 'Daylight', 'Daylight'),
+    TemaApp.colheita => _s('Colheita', 'Harvest', 'Cosecha'),
+    TemaApp.mata => _s('Mata', 'Forest', 'Bosque'),
   };
   String get tamanhoFonte =>
       _s('Tamanho da fonte', 'Font size', 'Tamaño de fuente');
@@ -255,10 +220,7 @@ class AppStrings {
       _s('O diário do seu carro', 'Your car diary', 'El diario de tu auto');
 
   // ───────────────────────────── abastecimento ─────────────────────────────
-  String get abastecimentos => _s('Abastecimentos', 'Fill-ups', 'Cargas');
   String get abastecer => _s('Abastecer', 'Add fill-up', 'Cargar');
-  String get novoAbastecimento =>
-      _s('Novo abastecimento', 'New fill-up', 'Nueva carga');
   String get abastecimento => _s('Abastecimento', 'Fill-up', 'Carga');
   String get semAbastecimento =>
       _s('Nenhum abastecimento ainda', 'No fill-ups yet', 'Sin cargas todavía');
@@ -267,27 +229,8 @@ class AppStrings {
     'Tap "Add fill-up" to log liters, price and odometer. With two full tanks the app computes your mileage.',
     'Toca "Cargar" para registrar litros, precio y odómetro. Con dos tanques llenos la app calcula tu consumo.',
   );
-  String get gastoNoMes =>
-      _s('Gasto no mês', 'Spent this month', 'Gasto del mes');
-  String get litrosLabel => _s('Litros', 'Liters', 'Litros');
-  String get abastecAbrev => _s('Abastec.', 'Fill-ups', 'Cargas');
-  String get excluirAbastecimento =>
-      _s('Excluir abastecimento?', 'Delete fill-up?', '¿Eliminar carga?');
-  String get odometroKmOpc => _s(
-    'Odômetro (km, opcional)',
-    'Odometer (km, optional)',
-    'Odómetro (km, opcional)',
-  );
-  String get litrosOpc =>
-      _s('Litros (opcional)', 'Liters (optional)', 'Litros (opcional)');
-  String get valorTotalRs =>
-      _s('Valor total (R\$)', 'Total amount', 'Importe total');
   String get precoLitro =>
       _s('Preço / litro', 'Price / liter', 'Precio / litro');
-  String get total => _s('Total', 'Total', 'Total');
-  String get informarPrecoLitro => _s('Preço/Litro', 'Price/L', 'Precio/L');
-  String get informarValorTotal =>
-      _s('Valor total', 'Total amount', 'Importe total');
   String get enchiTanque =>
       _s('Enchi o tanque', 'Filled the tank', 'Llené el tanque');
   String get ignorarNoCalculo => _s(
@@ -320,7 +263,6 @@ class AppStrings {
   );
 
   // ───────────────────────────── consumo / média ─────────────────────────────
-  String get consumoMedia => _s('Consumo / Média', 'Fuel economy', 'Consumo');
   String get calcularMedia =>
       _s('Calcular média', 'Calc. mileage', 'Calcular consumo');
   String get mediaGeral =>
@@ -330,15 +272,6 @@ class AppStrings {
     'Log at least two full-tank fill-ups to see your automatic mileage.',
     'Registra al menos dos cargas de tanque lleno para ver tu consumo automático.',
   );
-  String get melhor => _s('Melhor', 'Best', 'Mejor');
-  String get pior => _s('Pior', 'Worst', 'Peor');
-  String get totalGasto => _s('Total gasto', 'Total spent', 'Total gastado');
-  String get kmRodadosMes => _s(
-    'Km rodados este mês',
-    'Km driven this month',
-    'Km recorridos este mes',
-  );
-  String get mesAnterior => _s('mês anterior', 'last month', 'mes anterior');
   String get mediaAvulsa => _s(
     'Média avulsa (cidade × rodovia)',
     'Quick mileage (city × highway)',
@@ -348,11 +281,6 @@ class AppStrings {
     'Use "Calcular média" para medir um trecho: informe km e litros e marque se foi cidade ou rodovia.',
     'Use "Calc. mileage" to measure a leg: enter km and liters and mark city or highway.',
     'Usa "Calcular consumo" para medir un tramo: indica km y litros y marca ciudad o ruta.',
-  );
-  String get trechos => _s(
-    'Trechos (tanque cheio → tanque cheio)',
-    'Legs (full tank → full tank)',
-    'Tramos (tanque lleno → tanque lleno)',
   );
   String get foraDaMediaLabel =>
       _s('fora da média', 'off average', 'fuera del promedio');
@@ -365,11 +293,6 @@ class AppStrings {
     'Voltar para a média',
     'Count in average',
     'Volver al promedio',
-  );
-  String get mediaPorMes => _s(
-    'Média por mês',
-    'Monthly average',
-    'Promedio mensual',
   );
   String get kmPercorridos =>
       _s('Km percorridos', 'Km driven', 'Km recorridos');
@@ -392,8 +315,6 @@ class AppStrings {
     'Mark as service — counts toward the next one',
     'Marcar como revisión — cuenta para la próxima',
   );
-  String get excluirRevisao =>
-      _s('Excluir revisão?', 'Delete service?', '¿Eliminar revisión?');
   String get nadaProgramado =>
       _s('Nada programado ainda', 'Nothing planned yet', 'Nada programado aún');
   String get nadaProgramadoSub => _s(
@@ -707,12 +628,12 @@ class AppStrings {
     'Registra vencimientos de impuestos, seguro, patente y demás. La app muestra cuántos días faltan.',
   );
   String get pago => _s('Pago', 'Paid', 'Pagado');
-  String get marcarPago => _s('Marcar pago', 'Mark paid', 'Marcar pagado');
   String get pagoProximoPeriodo => _s(
     'Pago — próximo período',
     'Paid — next period',
     'Pagado — próximo período',
   );
+  String get marcarPago => _s('Marcar pago', 'Mark paid', 'Marcar pagado');
   String get novoLembrete =>
       _s('Novo lembrete', 'New reminder', 'Nuevo recordatorio');
   String get lembrete => _s('Lembrete', 'Reminder', 'Recordatorio');
@@ -840,4 +761,99 @@ class AppStrings {
     Recorrencia.mensal => _s('Mensal', 'Monthly', 'Mensual'),
     Recorrencia.anual => _s('Anual', 'Yearly', 'Anual'),
   };
+
+  // ───────────────────────── layout novo (v0.54) ─────────────────────────
+  String get outro => _s('Outro', 'Other', 'Otro');
+  String get combustivelTitulo => _s('Combustível', 'Fuel', 'Combustible');
+  String get consumo => _s('Consumo', 'Mileage', 'Consumo');
+  String get gasto => _s('Gasto', 'Spent', 'Gasto');
+  String get nesteMes => _s('neste mês', 'this month', 'este mes');
+  String kmNesteMes(String km) => _s('$km neste mês', '$km this month', '$km este mes');
+  String get semKm => _s('Quilometragem ainda não registrada',
+      'Odometer not logged yet', 'Kilometraje aún no registrado');
+  String get mediaGeralCurta => _s('média geral', 'overall', 'promedio');
+  String get fipe => _s('FIPE', 'Value', 'FIPE');
+  String get nenhum => _s('Nenhum', 'None', 'Ninguno');
+  String get nuncaRegistrada => _s('sem registro', 'not logged', 'sin registro');
+  String get valeCalibrarCurto => _s('vale calibrar', 'worth checking', 'conviene revisar');
+  String nVencidos(int n) => n == 1
+      ? _s('1 vencido', '1 overdue', '1 vencido')
+      : _s('$n vencidos', '$n overdue', '$n vencidos');
+  String get revisaoVencidaCurta => _s('Vencida', 'Overdue', 'Vencida');
+  String get custoCarro => _s('Custo do carro', 'Car cost', 'Costo del auto');
+  String get seusCarros => _s('Seus carros', 'Your cars', 'Tus autos');
+  // Atenção
+  String venceu(String nome) => _s('$nome venceu', '$nome is overdue', '$nome venció');
+  String get jaPaguei => _s('Já paguei', 'Paid', 'Ya pagué');
+  String get feito => _s('Feito', 'Done', 'Hecho');
+  String get mudarData => _s('Mudar a data', 'Change date', 'Cambiar fecha');
+  String get calibrarPneus => _s('Calibrar os pneus', 'Check tire pressure', 'Calibrar neumáticos');
+  String ultimaFoi(String quando) => _s('a última foi $quando', 'last was $quando', 'la última fue $quando');
+  String get calibreiHoje => _s('Calibrei hoje', 'Done today', 'Calibré hoy');
+  String get lembrar7Dias => _s('Lembrar em 7 dias', 'Remind in 7 days', 'Recordar en 7 días');
+  String get registrarRevisao => _s('Registrar', 'Log it', 'Registrar');
+  String get verRevisoes => _s('Ver revisões', 'See services', 'Ver revisiones');
+  String maisLembretes(int n) => _s('Ver mais $n', 'See $n more', 'Ver $n más');
+  // Desfazer
+  String get desfazer => _s('Desfazer', 'Undo', 'Deshacer');
+  String get apagado => _s('Apagado.', 'Deleted.', 'Eliminado.');
+  String nApagados(int n) => _s('$n apagados.', '$n deleted.', '$n eliminados.');
+  String get marcadoFeito => _s('Marcado como resolvido.', 'Marked as done.', 'Marcado como resuelto.');
+  String get calibragemRegistrada => _s('Calibragem registrada.', 'Tire check logged.', 'Calibración registrada.');
+  String get avisoAdiado => _s('Aviso adiado por 7 dias.', 'Snoozed for 7 days.', 'Aviso pospuesto 7 días.');
+  // Abastecer
+  String get quilometragem => _s('Quilometragem', 'Odometer', 'Kilometraje');
+  String get litrosCampo => _s('Litros', 'Liters', 'Litros');
+  String get valorPago => _s('Valor pago', 'Amount paid', 'Valor pagado');
+  String get precoDoLitro => _s('Preço do litro', 'Price per liter', 'Precio del litro');
+  String kmDesdeUltimo(String km) => _s('$km desde o último', '$km since last', '$km desde el último');
+  String kmMenor(String km) => _s('menor que o último, $km', 'lower than last, $km', 'menor que el último, $km');
+  String usarSugestao(String km) => _s('Usar $km', 'Use $km', 'Usar $km');
+  String porLitro(String v) => _s('dá $v por litro', '$v per liter', '$v por litro');
+  String totalDe(String v) => _s('total de $v', 'total $v', 'total de $v');
+  String get posto => _s('Posto', 'Station', 'Estación');
+  String get maisOpcoes => _s('Mais opções', 'More options', 'Más opciones');
+  String get informarPreco => _s('Digitar o preço do litro', 'Enter price per liter', 'Ingresar precio del litro');
+  String get informarPrecoSub => _s('No lugar do valor pago', 'Instead of the amount paid', 'En lugar del valor pagado');
+  String get pronto => _s('Pronto', 'Done', 'Listo');
+  String get porLitroUnidade => _s('por litro', 'per liter', 'por litro');
+  String get hojeCap => _s('Hoje', 'Today', 'Hoy');
+  String get ontemCap => _s('Ontem', 'Yesterday', 'Ayer');
+  // Combustível
+  String emMes(String mes) => _s('em $mes', 'in $mes', 'en $mes');
+  String melhorQueMedia(String m) => _s('melhor que a média geral, $m', 'better than overall, $m', 'mejor que el promedio, $m');
+  String piorQueMedia(String m) => _s('abaixo da média geral, $m', 'below overall, $m', 'por debajo del promedio, $m');
+  String naMedia(String m) => _s('igual à média geral, $m', 'same as overall, $m', 'igual al promedio, $m');
+  String melhorPior(String a, String b) => _s('Melhor trecho $a, pior $b', 'Best leg $a, worst $b', 'Mejor tramo $a, peor $b');
+  String emLitros(String v, String l) => _s('$v em $l', '$v for $l', '$v en $l');
+  String get semDadoNoMes => _s('sem dado neste mês', 'no data this month', 'sin datos este mes');
+  String dia(int d) => _s('Dia $d', 'Day $d', 'Día $d');
+  String trechoDe(String km, String l) => _s('$km com $l', '$km with $l', '$km con $l');
+  String get foraDaMediaDica => _s('Use quando a quilometragem foi anotada errada.',
+      'Use it when the odometer was logged wrong.', 'Úsalo cuando el kilometraje se anotó mal.');
+  // Custo
+  String get porMesAba => _s('Mês', 'Month', 'Mes');
+  String get porAnoAba => _s('Ano', 'Year', 'Año');
+  String get desdeInicio => _s('Tudo', 'All', 'Todo');
+  String porKm(String v) => _s('$v por km rodado', '$v per km driven', '$v por km recorrido');
+  String get semKmPeriodo => _s('Sem quilometragem suficiente para calcular por km',
+      'Not enough odometer data for cost per km', 'Sin kilometraje suficiente para calcular por km');
+  String get revisoesReparos => _s('Revisões e reparos', 'Service and repairs', 'Revisiones y reparaciones');
+  String get custoVazio => _s('Nenhum gasto lançado neste período.', 'No costs logged in this period.', 'Sin gastos en este período.');
+  String kmRodados(String km) => _s('$km rodados', '$km driven', '$km recorridos');
+
+  String get emDiaTitulo => _s('Em dia', 'Up to date', 'Al día');
+  String paraODia(String d) => _s('para $d', 'for $d', 'para el $d');
+
+  /// Título do lembrete, ou o tipo dele quando não tem título.
+  String nomeLembrete(Lembrete l) => l.titulo.trim().isNotEmpty ? l.titulo.trim() : rotuloTipoLembrete(l.tipo);
+
+  /// Tipos que se resolvem pagando ("Já paguei"); os outros, "Feito".
+  bool ehConta(TipoLembrete t) => t != TipoLembrete.revisao && t != TipoLembrete.outro;
+  String get faltamLitros => _s('Digite também os litros (ou o preço do litro, em Mais opções).',
+      'Enter the liters too (or the price per liter, in More options).',
+      'Ingresa también los litros (o el precio del litro, en Más opciones).');
+  String desde(String quando) => _s('Desde $quando', 'Since $quando', 'Desde $quando');
+  String get anterior => _s('Anterior', 'Previous', 'Anterior');
+  String get seguinte => _s('Seguinte', 'Next', 'Siguiente');
 }

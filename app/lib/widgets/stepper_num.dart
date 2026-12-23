@@ -61,7 +61,7 @@ class StepperNum extends StatelessWidget {
                   style: TextStyle(
                       color: AppColors.text,
                       fontSize: 18,
-                      fontWeight: FontWeight.w800),
+                      fontWeight: FontWeight.w600),
                 ),
               ),
               _botao(Icons.add, () => _mudar(step)),

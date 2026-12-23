@@ -2,6 +2,19 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2026-12-23 — v0.54.0: layout novo, duas paletas, Desfazer, custo do carro
+
+- **Dono escolheu em galeria de imagens:** Início 2 + 3 (Grade e Atenção coexistem), Abastecer 2, Combustível 1, melhorias B (dois apps), D (Desfazer) e E (custo). Mockups e prévias em `/root/backups/mockups_carlog_2026-12-23/`; telas antigas em `/root/backups/carlog_antes_v054/`.
+- **Temas:** só `colheita` e `mata`. Categoria não tem mais cor (`cat*` e `AppColors.leg()` saíram): um destaque só, `AppColors.accent`. Preferência nova `tema_v2` (a `tema_v1` é ignorada: todos começam em Colheita). Teste de contraste em `custo_test.dart`.
+- **Modos:** `ModoTopo { grade, atencao }`; nome antigo salvo cai em Grade.
+- **Lembrete vencido** agora é estado do dado (`lembretesVencidosProvider`: passou e não está pago). O antigo "lido ao abrir a tela" escondia conta não paga; a chave `alertas_lidos_v1` ficou órfã.
+- **Formulário de abastecimento:** ao corrigir sem mexer em litros/valor, regrava os números originais (antes `n1()` arredondava 36,25 L para 36,3 só de salvar). Valor sem litros é recusado com aviso: o modelo não guarda total, só litros × preço.
+- **`SnackBar` com ação não some sozinho** no Flutter 3.44 (`persist` é verdadeiro quando há `action`): usar `persist: false` (`avisarComDesfazer`). Capturar o `notifier` antes: a tela já pode ter fechado.
+- **`DateFormat('MMM.')` em pt_BR** dava "dez.. 2026": o `MMM` já traz o ponto.
+- **Editar lembrete perdia o `programacaoId`** (o vínculo com a Programar) e criava aviso duplicado depois; corrigido no `_salvar`.
+- Recorrência mensal de dia 31 ia para o começo do outro mês; agora fica no último dia (`lembreteResolvido`).
+- Prévia: `PREVIA=/pasta flutter test test/previa_test.dart` (duas cores + celular pequeno com letra máxima). Sem a variável, o mesmo teste confere que nada estoura.
+
 ## 2026-12-21 — ponte: hora da foto no fuso de Brasília (só servidor)
 
 - `ponte/consulta.py` mostrava a hora da última puxada em UTC (3 h adiantada). Fixado `America/Sao_Paulo` no script e copiado para `/opt`. Sem versão nova do app.

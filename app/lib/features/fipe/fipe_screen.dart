@@ -140,7 +140,7 @@ class _FipeScreenState extends ConsumerState<FipeScreen> {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(
               t.consultarFipeSub,
@@ -153,9 +153,6 @@ class _FipeScreenState extends ConsumerState<FipeScreen> {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: _salvarNoVeiculo,
-                style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.catFipe,
-                    foregroundColor: const Color(0xFF160A2B)),
                 icon: const Icon(Icons.directions_car_filled_outlined),
                 label: Text(t.usarComoMeuCarro),
               ),
@@ -163,10 +160,7 @@ class _FipeScreenState extends ConsumerState<FipeScreen> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _informarManual,
-            style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.leg(AppColors.catFipe),
-                side: BorderSide(color: AppColors.leg(AppColors.catFipe)),
-                padding: const EdgeInsets.symmetric(vertical: 14)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             icon: const Icon(Icons.edit_outlined),
             label: Text(t.informarValorManual),
           ),
@@ -176,10 +170,6 @@ class _FipeScreenState extends ConsumerState<FipeScreen> {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: _atualizando ? null : _atualizarFipe,
-                style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.catFipe,
-                    foregroundColor: const Color(0xFF160A2B),
-                    padding: const EdgeInsets.symmetric(vertical: 14)),
                 icon: _atualizando
                     ? const SizedBox(
                         width: 18,
@@ -214,9 +204,9 @@ class _CartaoValorSalvo extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(moeda(veiculo.fipeValor!),
                 style: TextStyle(
-                    color: AppColors.leg(AppColors.catFipe),
+                    color: AppColors.accent,
                     fontSize: 30,
-                    fontWeight: FontWeight.w800)),
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Text(
               [

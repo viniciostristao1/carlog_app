@@ -8,31 +8,19 @@ import '../../services/repositories.dart';
 import '../../theme/app_colors.dart';
 import '../../util/format.dart';
 import '../../util/ids.dart';
+import '../../util/messenger.dart';
 import '../../widgets/estado_vazio.dart';
+import '../../widgets/pecas.dart';
 
-class LembretesScreen extends ConsumerStatefulWidget {
+/// Folha de criar/editar um lembrete (também usada pela tela inicial).
+Future<void> abrirLembrete(BuildContext context, {Lembrete? original}) =>
+    abrirFolha(context, _LembreteFormSheet(original: original));
+
+class LembretesScreen extends ConsumerWidget {
   const LembretesScreen({super.key});
 
   @override
-  ConsumerState<LembretesScreen> createState() => _LembretesScreenState();
-}
-
-class _LembretesScreenState extends ConsumerState<LembretesScreen> {
-  @override
-  void initState() {
-    super.initState();
-    // Abrir a tela = "vi os alertas": marca como lidos os lembretes já vencidos
-    // (some com o número do badge no botão da home).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref
-          .read(alertasLidosProvider.notifier)
-          .marcarLidos(ref.read(lembretesDoVeiculoProvider));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(stringsProvider);
     final lista = [...(ref.watch(lembretesDoVeiculoProvider))]
       ..sort((a, b) {
@@ -43,9 +31,7 @@ class _LembretesScreenState extends ConsumerState<LembretesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.lembretes)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _abrirForm(context, ref),
-        backgroundColor: AppColors.catLembretes,
-        foregroundColor: Colors.white,
+        onPressed: () => abrirLembrete(context),
         icon: const Icon(Icons.add),
         label: Text(t.novo),
       ),
@@ -60,47 +46,28 @@ class _LembretesScreenState extends ConsumerState<LembretesScreen> {
               children: lista
                   .map((l) => _CartaoLembrete(
                         l: l,
-                        onEditar: () => _abrirForm(context, ref, original: l),
+                        onEditar: () => abrirLembrete(context, original: l),
                         onPago: () => _marcarPago(ref, l),
-                        onExcluir: () =>
-                            ref.read(lembretesProvider.notifier).remover(l.id),
+                        onExcluir: () => _apagar(ref, l),
                       ))
                   .toList(),
             ),
     );
   }
 
-  void _marcarPago(WidgetRef ref, Lembrete l) {
-    final notifier = ref.read(lembretesProvider.notifier);
-    if (l.recorrencia == Recorrencia.nenhuma) {
-      notifier.salvar(l.copyWith(pago: !l.pago));
-    } else {
-      // Recorrente: empurra o vencimento para o próximo período e segue ativo.
-      notifier.salvar(l.copyWith(
-        vencimento: _proximo(l.vencimento, l.recorrencia),
-        pago: false,
-      ));
-    }
+  Future<void> _marcarPago(WidgetRef ref, Lembrete l) async {
+    final n = ref.read(lembretesProvider.notifier);
+    final t = ref.read(stringsProvider);
+    if (l.pago) return n.salvar(l.copyWith(pago: false));
+    await n.salvar(lembreteResolvido(l));
+    avisarComDesfazer(t.marcadoFeito, t.desfazer, () => n.salvar(l));
   }
 
-  static DateTime _proximo(DateTime d, Recorrencia r) => switch (r) {
-        Recorrencia.mensal =>
-          DateTime(d.year, d.month + 1, d.day, d.hour, d.minute),
-        Recorrencia.anual =>
-          DateTime(d.year + 1, d.month, d.day, d.hour, d.minute),
-        Recorrencia.nenhuma => d,
-      };
-
-  Future<void> _abrirForm(BuildContext context, WidgetRef ref,
-      {Lembrete? original}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => _LembreteFormSheet(original: original),
-    );
+  Future<void> _apagar(WidgetRef ref, Lembrete l) async {
+    final n = ref.read(lembretesProvider.notifier);
+    final t = ref.read(stringsProvider);
+    await n.remover(l.id);
+    avisarComDesfazer(t.apagado, t.desfazer, () => n.salvar(l));
   }
 }
 
@@ -141,7 +108,7 @@ class _CartaoLembrete extends ConsumerWidget {
           color: AppColors.danger.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(Icons.delete_outline, color: AppColors.danger),
+        child: Icon(Icons.delete_outline, color: AppColors.danger),
       ),
       onDismissed: (_) => onExcluir(),
       child: Container(
@@ -157,17 +124,16 @@ class _CartaoLembrete extends ConsumerWidget {
               child: Row(
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.catLembretes.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
+                      color: !l.pago && dias < 0 ? AppColors.fundoDanger : AppColors.surface2,
+                      borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Text(t.rotuloTipoLembrete(l.tipo),
-                        style: TextStyle(
-                            color: AppColors.leg(AppColors.catLembretes),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700)),
+                    child: Icon(
+                        l.pago ? Icons.event_available : (dias < 0 ? Icons.event_busy : Icons.event),
+                        size: 22,
+                        color: !l.pago && dias < 0 ? AppColors.danger : AppColors.text),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -175,34 +141,27 @@ class _CartaoLembrete extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l.titulo.isNotEmpty ? l.titulo : t.rotuloTipoLembrete(l.tipo),
+                          t.nomeLembrete(l),
                           style: TextStyle(
                             color: l.pago ? AppColors.dim : AppColors.text,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            decoration:
-                                l.pago ? TextDecoration.lineThrough : null,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            decoration: l.pago ? TextDecoration.lineThrough : null,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
-                          l.pago
-                              ? t.pago
-                              : '${dataCurta(l.vencimento)} · ${horaCurta(comHoraEfetiva(l.vencimento))} · ${t.desdeAte(l.vencimento)}',
-                          style: TextStyle(color: cor, fontSize: 12.5),
+                          l.pago ? t.pago : '${t.desdeAte(l.vencimento)}, ${dataCurta(l.vencimento)}',
+                          style: TextStyle(color: cor, fontSize: 13.5),
                         ),
+                        if (l.valor != null || l.titulo.trim().isNotEmpty)
+                          Text(
+                            [if (l.titulo.trim().isNotEmpty) t.rotuloTipoLembrete(l.tipo), if (l.valor != null) moeda(l.valor!)].join(', '),
+                            style: TextStyle(color: AppColors.dim, fontSize: 13.5),
+                          ),
                       ],
                     ),
                   ),
-                  if (l.valor != null)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Text(moeda(l.valor!),
-                          style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700)),
-                    ),
                   IconButton(
                     tooltip: l.recorrencia == Recorrencia.nenhuma
                         ? t.marcarPago
@@ -211,7 +170,7 @@ class _CartaoLembrete extends ConsumerWidget {
                       l.pago
                           ? Icons.check_circle
                           : Icons.check_circle_outline,
-                      color: l.pago ? AppColors.leg(AppColors.ok) : AppColors.dim,
+                      color: l.pago ? AppColors.ok : AppColors.dim,
                     ),
                     onPressed: onPago,
                   ),
@@ -296,6 +255,7 @@ class _LembreteFormSheetState extends ConsumerState<_LembreteFormSheet> {
       recorrencia: _recorrencia,
       pago: widget.original?.pago ?? false,
       observacao: widget.original?.observacao ?? '',
+      programacaoId: widget.original?.programacaoId,
     );
     await ref.read(lembretesProvider.notifier).salvar(l);
     if (mounted) Navigator.of(context).pop();
@@ -316,7 +276,7 @@ class _LembreteFormSheetState extends ConsumerState<_LembreteFormSheet> {
                 style: TextStyle(
                     color: AppColors.text,
                     fontSize: 18,
-                    fontWeight: FontWeight.w700)),
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -327,13 +287,12 @@ class _LembreteFormSheetState extends ConsumerState<_LembreteFormSheet> {
                   label: Text(t.rotuloTipoLembrete(tipo)),
                   selected: sel,
                   onSelected: (_) => setState(() => _tipo = tipo),
-                  selectedColor: AppColors.catLembretes.withValues(alpha: 0.25),
+                  showCheckmark: false,
+                  selectedColor: AppColors.ink,
                   backgroundColor: AppColors.surface2,
-                  labelStyle: TextStyle(
-                      color: sel ? AppColors.catLembretes : AppColors.dim,
-                      fontWeight: FontWeight.w600),
-                  side: BorderSide(
-                      color: sel ? AppColors.catLembretes : AppColors.line),
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                  labelStyle: TextStyle(color: sel ? AppColors.onInk : AppColors.text, fontWeight: FontWeight.w600),
                 );
               }).toList(),
             ),
@@ -412,24 +371,17 @@ class _LembreteFormSheetState extends ConsumerState<_LembreteFormSheet> {
                   label: Text(t.rotuloRecorrencia(rec)),
                   selected: sel,
                   onSelected: (_) => setState(() => _recorrencia = rec),
-                  selectedColor: AppColors.accent.withValues(alpha: 0.22),
+                  showCheckmark: false,
+                  selectedColor: AppColors.ink,
                   backgroundColor: AppColors.surface2,
-                  labelStyle: TextStyle(
-                      color: sel ? AppColors.accent : AppColors.dim,
-                      fontWeight: FontWeight.w600),
-                  side: BorderSide(
-                      color: sel ? AppColors.accent : AppColors.line),
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                  labelStyle: TextStyle(color: sel ? AppColors.onInk : AppColors.text, fontWeight: FontWeight.w600),
                 );
               }).toList(),
             ),
             const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _salvar,
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.catLembretes,
-                  foregroundColor: Colors.white),
-              child: Text(t.salvar),
-            ),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _salvar, child: Text(t.salvar))),
           ],
         ),
       ),

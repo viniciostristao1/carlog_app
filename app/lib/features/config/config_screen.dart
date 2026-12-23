@@ -9,6 +9,7 @@ import '../../services/notifications.dart';
 import '../../services/prefs.dart';
 import '../../services/repositories.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/pecas.dart';
 import 'ponte_card.dart';
 
 class ConfigScreen extends ConsumerWidget {
@@ -77,9 +78,9 @@ class ConfigScreen extends ConsumerWidget {
                             style: TextStyle(
                                 color: AppColors.text,
                                 fontSize: 16,
-                                fontWeight: FontWeight.w700)),
+                                fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
-                        Text('${t.appTagline} · v0.53.1',
+                        Text('${t.appTagline} · v0.54.0',
                             style:
                                 TextStyle(color: AppColors.dim, fontSize: 12.5)),
                       ],
@@ -100,7 +101,7 @@ class ConfigScreen extends ConsumerWidget {
             style: TextStyle(
                 color: AppColors.dim,
                 fontSize: 13,
-                fontWeight: FontWeight.w700)),
+                fontWeight: FontWeight.w600)),
       );
 }
 
@@ -173,11 +174,7 @@ class _BackupCard extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _importar(context, ref),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.text,
-                      side: BorderSide(color: AppColors.lineStrong),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                     icon: const Icon(Icons.file_download_outlined, size: 18),
                     label: Text(t.importarBackup),
                   ),
@@ -212,7 +209,7 @@ class _NuvemEmBreve extends ConsumerWidget {
                       style: TextStyle(
                           color: AppColors.text,
                           fontSize: 15,
-                          fontWeight: FontWeight.w700)),
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(
                     t.nuvemEmBreve,
@@ -295,7 +292,7 @@ class _ContaCard extends ConsumerWidget {
                       style: TextStyle(
                           color: AppColors.text,
                           fontSize: 15,
-                          fontWeight: FontWeight.w700)),
+                          fontWeight: FontWeight.w600)),
                   if (user.email != null)
                     Text(user.email!,
                         style: TextStyle(
@@ -353,52 +350,27 @@ class _NotificacoesCard extends ConsumerWidget {
   }
 }
 
-/// Seletor de tema: dropdown com seta (expande para as amostras).
+/// As duas cores do app, lado a lado: tocar troca na hora.
 class _TemaCard extends ConsumerWidget {
   const _TemaCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final atual = ref.watch(temaProvider).value ?? TemaApp.terracota;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          collapsedIconColor: AppColors.dim,
-          iconColor: AppColors.accent,
-          title: Text(s.tema,
-              style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700)),
-          subtitle: Text(s.nomeTema(atual),
-              style: TextStyle(color: AppColors.dim, fontSize: 12.5)),
-          children: [
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                for (final tval in TemaApp.values) ...[
-                  Expanded(
-                    child: _TemaSwatch(
-                      tema: tval,
-                      nome: s.nomeTema(tval),
-                      selecionado: tval == atual,
-                      onTap: () =>
-                          ref.read(temaProvider.notifier).definir(tval),
-                    ),
-                  ),
-                  if (tval != TemaApp.values.last) const SizedBox(width: 10),
-                ],
-              ],
-            ),
-          ],
+    final atual = ref.watch(temaProvider).value ?? TemaApp.colheita;
+    return Row(children: [
+      for (final tema in TemaApp.values) ...[
+        if (tema != TemaApp.values.first) const SizedBox(width: 12),
+        Expanded(
+          child: _TemaSwatch(
+            tema: tema,
+            nome: s.nomeTema(tema),
+            selecionado: tema == atual,
+            onTap: () => ref.read(temaProvider.notifier).definir(tema),
+          ),
         ),
-      ),
-    );
+      ],
+    ]);
   }
 }
 
@@ -415,48 +387,31 @@ class _TemaSwatch extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final accent = AppColors.accentDoTema(tema);
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.fundoDoTema(tema),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selecionado ? accent : AppColors.line,
-                  width: selecionado ? 2.5 : 1,
-                ),
-              ),
-              child: Center(
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
+  Widget build(BuildContext context) => Cartao(
+        marcado: selecionado,
+        padding: const EdgeInsets.all(12),
+        onTap: onTap,
+        child: Column(children: [
+          Container(
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AppColors.fundoDoTema(tema),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.lineStrong),
             ),
+            child: Row(children: [
+              Expanded(
+                child: Container(height: 26, decoration: BoxDecoration(color: AppColors.superficieDoTema(tema), borderRadius: BorderRadius.circular(8))),
+              ),
+              const SizedBox(width: 10),
+              Container(width: 26, height: 26, decoration: BoxDecoration(color: AppColors.accentDoTema(tema), shape: BoxShape.circle)),
+            ]),
           ),
-          const SizedBox(height: 6),
-          Text(nome,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: selecionado ? AppColors.text : AppColors.dim,
-                  fontSize: 11.5,
-                  fontWeight:
-                      selecionado ? FontWeight.w700 : FontWeight.w500)),
-        ],
-      ),
-    );
-  }
+          const SizedBox(height: 9),
+          Text(nome, style: TextStyle(color: AppColors.text, fontSize: 14.5, fontWeight: selecionado ? FontWeight.w600 : FontWeight.w500)),
+        ]),
+      );
 }
 
 /// Seletor de tamanho de fonte: dropdown com seta.
@@ -486,7 +441,7 @@ class _FonteCard extends ConsumerWidget {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           subtitle: Text('${nomes[atual]} · ${s.valeAppInteiro}',
               style: TextStyle(color: AppColors.dim, fontSize: 12.5)),
           children: [
@@ -549,7 +504,7 @@ class _FonteOpcao extends StatelessWidget {
                 style: TextStyle(
                     color: selecionado ? AppColors.text : AppColors.dim,
                     fontSize: 15 * fator,
-                    fontWeight: FontWeight.w800)),
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text(nome,
                 textScaler: TextScaler.noScaling,
@@ -559,7 +514,7 @@ class _FonteOpcao extends StatelessWidget {
                     color: selecionado ? AppColors.text : AppColors.dim2,
                     fontSize: 11,
                     fontWeight:
-                        selecionado ? FontWeight.w700 : FontWeight.w500)),
+                        selecionado ? FontWeight.w600 : FontWeight.w500)),
           ],
         ),
       ),
@@ -588,7 +543,7 @@ class _IdiomaCard extends ConsumerWidget {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           subtitle: Text(atual.nomeNativo,
               style: TextStyle(color: AppColors.dim, fontSize: 12.5)),
           children: [

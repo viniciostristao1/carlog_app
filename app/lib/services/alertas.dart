@@ -1,70 +1,49 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/lembrete.dart';
 import '../util/format.dart';
 import 'repositories.dart';
 
-/// Alertas de lembrete "não lidos": quando a data+hora de um lembrete chega, o
-/// botão Lembretes na home ganha um número (quantos alertas dispararam e ainda
-/// não foram vistos). Abrir a tela de Lembretes marca como lidos.
-///
-/// É estado LOCAL do aparelho (não sincroniza): cada aparelho tem o seu "lido".
-
-const _kAlertasLidos = 'alertas_lidos_v1';
-
-/// Chave de uma OCORRÊNCIA de alerta: id do lembrete + o vencimento exato. Assim,
-/// quando um lembrete recorrente é empurrado para a próxima data, ele vira um
-/// alerta NOVO (não lido) de novo.
-String chaveAlerta(Lembrete l) =>
-    '${l.id}@${l.vencimento.millisecondsSinceEpoch}';
-
-/// O lembrete "disparou"? Data+hora efetiva já passou e não está pago.
-bool alertaDisparado(Lembrete l, {DateTime? agora}) =>
+/// O lembrete venceu? Data+hora efetiva já passou e não está pago.
+bool lembreteVencido(Lembrete l, {DateTime? agora}) =>
     !l.pago && !comHoraEfetiva(l.vencimento).isAfter(agora ?? DateTime.now());
 
-/// Conjunto de alertas já vistos (marcados como lidos).
-final alertasLidosProvider =
-    AsyncNotifierProvider<AlertasLidosNotifier, Set<String>>(
-        AlertasLidosNotifier.new);
+/// Lembretes vencidos do carro selecionado, do mais antigo para o mais novo.
+/// Continuam aqui até serem pagos ou remarcados (só abrir a tela não resolve).
+final lembretesVencidosProvider = Provider<List<Lembrete>>((ref) {
+  final agora = DateTime.now();
+  return ref
+      .watch(lembretesDoVeiculoProvider)
+      .where((l) => lembreteVencido(l, agora: agora))
+      .toList()
+    ..sort((a, b) => a.vencimento.compareTo(b.vencimento));
+});
 
-class AlertasLidosNotifier extends AsyncNotifier<Set<String>> {
-  @override
-  Future<Set<String>> build() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_kAlertasLidos);
-    if (raw == null || raw.isEmpty) return <String>{};
-    try {
-      return (jsonDecode(raw) as List).cast<String>().toSet();
-    } catch (_) {
-      return <String>{};
-    }
-  }
+/// O próximo lembrete que ainda não venceu (ou null).
+final proximoLembreteProvider = Provider<Lembrete?>((ref) {
+  final agora = DateTime.now();
+  final futuros = ref
+      .watch(lembretesDoVeiculoProvider)
+      .where((l) => !l.pago && !lembreteVencido(l, agora: agora))
+      .toList()
+    ..sort((a, b) => a.vencimento.compareTo(b.vencimento));
+  return futuros.firstOrNull;
+});
 
-  /// Marca como lidos todos os alertas DISPARADOS dos lembretes dados (chamado
-  /// ao abrir a tela de Lembretes). Só persiste se algo mudou.
-  Future<void> marcarLidos(Iterable<Lembrete> lembretes) async {
-    final atual = {...(state.value ?? const <String>{})};
-    var mudou = false;
-    for (final l in lembretes.where((e) => alertaDisparado(e))) {
-      if (atual.add(chaveAlerta(l))) mudou = true;
-    }
-    if (!mudou) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kAlertasLidos, jsonEncode(atual.toList()));
-    state = AsyncData(atual);
-  }
+/// Como o lembrete fica depois de "Já paguei": sem repetição, fica pago;
+/// mensal/anual, vai para o próximo período e segue ativo.
+Lembrete lembreteResolvido(Lembrete l) {
+  final d = l.vencimento;
+  return switch (l.recorrencia) {
+    Recorrencia.nenhuma => l.copyWith(pago: true),
+    Recorrencia.mensal => l.copyWith(vencimento: _maisMeses(d, 1), pago: false),
+    Recorrencia.anual => l.copyWith(vencimento: _maisMeses(d, 12), pago: false),
+  };
 }
 
-/// Quantos alertas de lembrete estão DISPARADOS e NÃO lidos (carro selecionado).
-/// É o número do badge no botão Lembretes.
-final alertasNaoLidosProvider = Provider<int>((ref) {
-  final lidos = ref.watch(alertasLidosProvider).value ?? const <String>{};
-  final lembretes = ref.watch(lembretesDoVeiculoProvider);
-  final agora = DateTime.now();
-  return lembretes
-      .where((l) => alertaDisparado(l, agora: agora) && !lidos.contains(chaveAlerta(l)))
-      .length;
-});
+/// Mesmo dia, [n] meses depois; dia que não existe vira o último do mês
+/// (31/01 → 28/02, e não 03/03).
+DateTime _maisMeses(DateTime d, int n) {
+  final ultimo = DateTime(d.year, d.month + n + 1, 0).day;
+  return DateTime(d.year, d.month + n, d.day > ultimo ? ultimo : d.day, d.hour, d.minute);
+}

@@ -42,7 +42,7 @@ class CarLogApp extends ConsumerWidget {
     }
     ref.watch(notifSchedulerProvider); // reagenda notificações quando os dados mudam
 
-    final tema = ref.watch(temaProvider).value ?? TemaApp.terracota;
+    final tema = ref.watch(temaProvider).value ?? TemaApp.colheita;
     final fonte =
         ref.watch(fonteProvider).value ?? TamanhoFonte.normal;
     final escala = fonte.fator;

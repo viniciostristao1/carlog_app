@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # versionName+versionCode. Ex.: 0.1.0+1 → versionName "0.1.0", versionCode 1.
 # O +N (versionCode) TEM de crescer a cada release. A tag do release = vX.Y.Z.
-version: 0.53.1+65
+version: 0.54.0+66
 
 environment:
   sdk: ^3.12.2
@@ -58,6 +58,19 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/carlog_logo.png
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 600
 
 # Ícone do app (arte do usuário: hexágono azul/âmbar com carro, ferramentas,
 # checklist e bomba de combustível). Arte processada por tools/gerar_icone.py a

@@ -13,7 +13,9 @@ import '../../theme/app_colors.dart';
 import '../../util/consumo.dart';
 import '../../util/format.dart';
 import '../../util/ids.dart';
+import '../../util/messenger.dart';
 import '../../widgets/estado_vazio.dart';
+import '../../widgets/pecas.dart';
 import 'itens_sugeridos.dart';
 import 'revisao_form_screen.dart';
 
@@ -63,8 +65,8 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
         ],
         bottom: TabBar(
           controller: _tab,
-          indicatorColor: AppColors.leg(AppColors.catRevisoes),
-          labelColor: AppColors.leg(AppColors.catRevisoes),
+          indicatorColor: AppColors.accent,
+          labelColor: AppColors.text,
           unselectedLabelColor: AppColors.dim,
           tabs: [Tab(text: t.programar), Tab(text: t.historico)],
         ),
@@ -72,16 +74,12 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
       floatingActionButton: _tab.index == 0
           ? FloatingActionButton.extended(
               onPressed: () => _abrirItemSheet(),
-              backgroundColor: AppColors.catRevisoes,
-              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: Text(t.adicionar),
             )
           : FloatingActionButton.extended(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const RevisaoFormScreen())),
-              backgroundColor: AppColors.catRevisoes,
-              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: Text(t.registrar),
             ),
@@ -107,24 +105,30 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
           TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: Text(t.limparTudo,
-                  style: const TextStyle(color: AppColors.danger))),
+                  style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
-    if (ok == true) {
-      await ref.read(revisoesProvider.notifier).removerVarios(ids);
-    }
+    if (ok != true) return;
+    final n = ref.read(revisoesProvider.notifier);
+    final antes = [...(ref.read(revisoesProvider).value ?? const <Revisao>[])].where((r) => ids.contains(r.id)).toList();
+    await n.removerVarios(ids);
+    avisarComDesfazer(t.nApagados(antes.length), t.desfazer, () async {
+      for (final r in antes) {
+        await n.salvar(r);
+      }
+    });
+  }
+
+  Future<void> _apagarRevisao(Revisao r) async {
+    final n = ref.read(revisoesProvider.notifier);
+    final t = ref.read(stringsProvider);
+    await n.remover(r.id);
+    avisarComDesfazer(t.apagado, t.desfazer, () => n.salvar(r));
   }
 
   Future<void> _abrirItemSheet({ItemProgramado? original}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => _ItemSheet(original: original),
-    );
+    await abrirFolha(context, _ItemSheet(original: original));
   }
 
   // ─────────────────────────── Programar ───────────────────────────
@@ -186,11 +190,18 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
 
   /// Remove o item e o lembrete de previsão ligado a ele (se houver).
   Future<void> _excluirItem(ItemProgramado it) async {
-    await ref.read(programacaoProvider.notifier).remover(it.id);
-    final lembretes = await ref.read(lembretesProvider.future);
-    for (final l in lembretes.where((l) => l.programacaoId == it.id)) {
-      await ref.read(lembretesProvider.notifier).remover(l.id);
-    }
+    final t = ref.read(stringsProvider);
+    final itens = ref.read(programacaoProvider.notifier);
+    final avisos = ref.read(lembretesProvider.notifier);
+    final ligados = (await ref.read(lembretesProvider.future)).where((l) => l.programacaoId == it.id).toList();
+    await itens.remover(it.id);
+    await avisos.removerVarios(ligados.map((l) => l.id));
+    avisarComDesfazer(t.apagado, t.desfazer, () async {
+      await itens.salvar(it);
+      for (final l in ligados) {
+        await avisos.salvar(l);
+      }
+    });
   }
 
   // ─────────────────────────── Histórico ───────────────────────────
@@ -244,8 +255,7 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
                 termo: termo,
                 onEditar: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => RevisaoFormScreen(original: r))),
-                onExcluir: () =>
-                    ref.read(revisoesProvider.notifier).remover(r.id),
+                onExcluir: () => _apagarRevisao(r),
               )),
       ],
     );
@@ -317,7 +327,7 @@ class _CartaoProximaRevisao extends ConsumerWidget {
 
     if (v == null || p.alvoKm == null) {
       return wrap(Row(children: [
-        Icon(Icons.event_repeat, color: AppColors.leg(AppColors.catRevisoes)),
+        Icon(Icons.event_repeat, color: AppColors.accent),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -343,8 +353,8 @@ class _CartaoProximaRevisao extends ConsumerWidget {
       children: [
         Row(children: [
           Icon(vencida ? Icons.warning_amber_rounded : Icons.event_repeat,
-              color: AppColors.leg(
-                  vencida ? AppColors.warn : AppColors.catRevisoes)),
+              color: 
+                  vencida ? AppColors.warn : AppColors.accent),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -352,7 +362,7 @@ class _CartaoProximaRevisao extends ConsumerWidget {
                 style: TextStyle(
                     color: AppColors.text,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700)),
+                    fontWeight: FontWeight.w600)),
           ),
         ]),
         const SizedBox(height: 12),
@@ -371,7 +381,7 @@ class _CartaoProximaRevisao extends ConsumerWidget {
             ),
             child: Row(children: [
               Icon(Icons.trending_up,
-                  color: AppColors.leg(AppColors.catConsumo), size: 18),
+                  color: AppColors.accent, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(t.mediaUlt12,
@@ -381,7 +391,7 @@ class _CartaoProximaRevisao extends ConsumerWidget {
                   style: TextStyle(
                       color: AppColors.text,
                       fontSize: 14,
-                      fontWeight: FontWeight.w800)),
+                      fontWeight: FontWeight.w600)),
             ]),
           ),
         ],
@@ -396,7 +406,7 @@ class _CartaoProximaRevisao extends ConsumerWidget {
               style: TextStyle(
                   color: AppColors.text,
                   fontSize: 14,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           Text(r, style: TextStyle(color: AppColors.dim2, fontSize: 11.5)),
         ],
@@ -461,7 +471,7 @@ class _LinhaProgramado extends ConsumerWidget {
                     item.feito
                         ? Icons.check_circle
                         : Icons.radio_button_unchecked,
-                    color: item.feito ? AppColors.leg(AppColors.ok) : AppColors.dim,
+                    color: item.feito ? AppColors.ok : AppColors.dim,
                   ),
                   onPressed: onToggle,
                 ),
@@ -542,7 +552,7 @@ class _CartaoRevisao extends ConsumerWidget {
           color: AppColors.danger.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(Icons.delete_outline, color: AppColors.danger),
+        child: Icon(Icons.delete_outline, color: AppColors.danger),
       ),
       onDismissed: (_) => onExcluir(),
       child: Container(
@@ -584,7 +594,7 @@ class _CartaoRevisao extends ConsumerWidget {
                           style: TextStyle(
                               color: AppColors.text,
                               fontSize: 15.5,
-                              fontWeight: FontWeight.w700),
+                              fontWeight: FontWeight.w600),
                         ),
                       ),
                       if (r.custo != null)
@@ -592,7 +602,7 @@ class _CartaoRevisao extends ConsumerWidget {
                             style: TextStyle(
                                 color: AppColors.text,
                                 fontSize: 14,
-                                fontWeight: FontWeight.w700)),
+                                fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -689,7 +699,7 @@ class _ItemChip extends StatelessWidget {
               : (contador ? AppColors.dim2 : AppColors.dim),
           fontSize: 11.5,
           fontWeight:
-              destaque || contador ? FontWeight.w700 : FontWeight.w400,
+              destaque || contador ? FontWeight.w600 : FontWeight.w400,
         ),
       ),
     );
@@ -783,7 +793,7 @@ class _ItemSheetState extends ConsumerState<_ItemSheet> {
                 style: TextStyle(
                     color: AppColors.text,
                     fontSize: 18,
-                    fontWeight: FontWeight.w700)),
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             TextField(
               controller: _desc,
@@ -801,11 +811,6 @@ class _ItemSheetState extends ConsumerState<_ItemSheet> {
                 children: sug
                     .map((s) => ActionChip(
                           label: Text(s.nome),
-                          backgroundColor: AppColors.surface2,
-                          labelStyle: TextStyle(
-                              color: AppColors.leg(AppColors.catRevisoes),
-                              fontSize: 12.5),
-                          side: BorderSide(color: AppColors.line),
                           onPressed: () => _escolher(s),
                         ))
                     .toList(),
@@ -853,13 +858,7 @@ class _ItemSheetState extends ConsumerState<_ItemSheet> {
                   style: TextStyle(color: AppColors.dim, fontSize: 12.5)),
             ),
             const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _salvar,
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.catRevisoes,
-                  foregroundColor: Colors.white),
-              child: Text(t.salvar),
-            ),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _salvar, child: Text(t.salvar))),
           ],
         ),
       ),

@@ -2,7 +2,7 @@
 
 O **diário do seu carro**, em Flutter. Tela principal com atalhos para registrar e consultar tudo do veículo — rápido, num toque.
 
-**Versão atual:** `v0.53.1` — no modo "Atenção", as linhas de "Em dia" abrem a tela de cada assunto (ver [`ATUALIZACOES.md`](ATUALIZACOES.md)).
+**Versão atual:** `v0.54.0` — layout novo (Grade e Atenção), Combustível numa tela só, custo do carro, Desfazer e duas cores: Colheita e Mata (ver [`ATUALIZACOES.md`](ATUALIZACOES.md)).
 
 **O que faz:** ⛽ Abastecimento · 📈 Consumo/Média (km/L por trecho, média por mês) · 🔧 Revisões (Programar + histórico buscável, "Ler foto" do orçamento) ·
 💲 Minha FIPE · 🛞 Calibragem · 🗓️ Lembretes (IPVA/seguro/…) · até 3 veículos · backup em arquivo · login Google com sincronização (opcional) · temas e idiomas pt/en/es.

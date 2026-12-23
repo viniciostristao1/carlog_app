@@ -29,7 +29,7 @@ class EstadoVazio extends StatelessWidget {
                 style: TextStyle(
                     color: AppColors.text,
                     fontSize: 17,
-                    fontWeight: FontWeight.w700)),
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Text(subtitulo,
                 textAlign: TextAlign.center,

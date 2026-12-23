@@ -53,7 +53,7 @@ class PlacaMercosul extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: faixa * 0.46,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
                     height: 1.0,
                   ),
@@ -74,7 +74,7 @@ class PlacaMercosul extends StatelessWidget {
                     style: TextStyle(
                       color: AppColors.placaPreto,
                       fontSize: fonte,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: fonte * 0.12,
                       height: 1.0,
                     ),

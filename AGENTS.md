@@ -54,8 +54,9 @@
 ## 2. Convenções de código e gotchas de build (conferidos)
 
 - **Português (pt-BR)** em todo texto de UI (idiomas pt/en/es em `lib/l10n/strings.dart`, `AppStrings`).
-- **Cores só via `AppColors`** (`theme/app_colors.dart`, getters sobre o tema ativo) — nunca `Color(0x…)` solto. Por isso **não use `const`** em widget que referencia
-  `AppColors.text/dim/surface…` (só nas cores fixas de categoria/danger/ok/warn). **Tema novo sempre no FIM do enum `TemaApp`**; preferência salva por `name`.
+- **Cores só via `AppColors`** (`theme/app_colors.dart`, getters sobre a paleta ativa: Colheita ou Mata) — nunca `Color(0x…)` solto nem `const` em widget que usa `AppColors`. **Um destaque só** (`accent`): assunto não tem cor própria. Texto pequeno colorido = `accentTexto`.
+  Botões, chips, campos, folhas e abas vêm de `theme/app_theme.dart`; cartão, segmentos, pílula e folha, de `widgets/pecas.dart`. Títulos em Fraunces (`titulo(n)`), resto em Inter.
+- **Apagar = agir na hora + `avisarComDesfazer`** (`util/messenger.dart`), sem pergunta antes (só "Limpar tudo" e excluir carro perguntam).
 - **Formatação via `util/format.dart`** (`moeda`, `km`, `litros`, `kmL`, `dataCurta`, `dataLonga`, `parseNumero` — aceita vírgula ou ponto). **IDs via `novoId()`** (`util/ids.dart`).
 - **Estado = Riverpod**; persistência local = `shared_preferences` (fonte da verdade). Arquitetura por feature: `features/<x>/`, modelos em `models/`, lógica pura em `util/` **com teste**.
 - **Todo modelo tem `toJson`/`fromJson`.** Store novo persistido exige o checklist de `ARQUITETURA.md` (chave em `store_keys`, provider, sync) — senão a nuvem não cobre.
@@ -74,7 +75,7 @@ Antes: `free -h` (veja [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md)). **Um comando por
 ```bash
 cd /root/carlog_app/app
 /root/flutter/bin/flutter analyze lib/     # esperado: "No issues found!"
-/root/flutter/bin/flutter test -j 1        # esperado: "All tests passed!" (84 em 2026-12-02, ver §7)
+/root/flutter/bin/flutter test -j 1        # esperado: "All tests passed!" (total no §7)
 ```
 
 Guarda de documentação: `app/test/versao_label_test.dart` falha se o texto "· vX.Y.Z" de Configurações (`config_screen.dart`) ou o "Versão atual" do `README.md`
@@ -105,6 +106,7 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 
 ## 6. Canal externo
 
+- **Abastecimento pedido no chat vai para dois apps** (dono, 2026-12-23): CarLog (tudo) + Nestwallet (valor, Carro → Gasolina); ver a skill `ponte-carlog`.
 - **Ponte com o chat (v0.53.0, 2026-12-21):** o dono pede no chat do Claude e a IA lança, corrige e apaga **abastecimentos e calibragens** pelo app instalado: caixa na VPS (`/opt/carlog-ponte`), o app só busca quando o dono **puxa a Home para baixo**. Manual: [`ponte/LEIA-ME.md`](ponte/LEIA-ME.md); skill `ponte-carlog`. Repo público: endereço e chave **não** estão no repo (código de conexão só no celular e em `/opt/carlog-ponte/.env`). Mudou o formato dos comandos → `ponte.dart` + teste + `carlog.py` + manual juntos.
 - **DeepSeek:** só por branch/PR (§1). Ela não vê a memória do Claude: tudo que precisa está neste repositório.
 - **Firebase** (projeto `carlog-b4ef3`): login Google + Firestore, `kFirebaseConfigured = true` (`app/lib/firebase_config.dart`). Regras em `firestore.rules`; **o deploy das regras é
@@ -112,12 +114,13 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 - **Play Store:** manual, só o usuário (`LANCAMENTO.md`; AAB por `gh workflow run build-aab.yml`; cada upload exige `versionCode` maior). Política/termos: repo `carlog-privacidade`.
 - **FIPE:** API pública gratuita (parallelum), sem chave.
 
-## 7. Estado atual (conferido em 2026-12-02)
+## 7. Estado atual (conferido em 2026-12-23)
 
-- **Versão:** `0.53.1+65` no `pubspec.yaml` (2026-12-21; v0.53.1 = linhas do "Em dia" clicáveis; v0.53.0 = ponte com o chat para abastecimentos e calibragens — ver §6). Repositório PÚBLICO.
-- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **98 testes, todos verdes** (2026-12-21; 91 + 6 de `ponte_test.dart` + 1 do toque no "Em dia").
+- **Versão:** `0.54.0+66` no `pubspec.yaml` (2026-12-23): layout novo escolhido pelo dono, duas paletas, Desfazer, custo do carro. Repositório PÚBLICO.
+- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **105 testes, todos verdes** (2026-12-23). Novos: `telas_test.dart` (comportamento), `custo_test.dart` (custo, contraste das cores), `previa_test.dart` (todas as telas, nas duas cores e em 340×640 com letra 1,3), `apoio.dart` (dados inventados + fontes).
+- **Não conferido no aparelho (v0.54.0):** conforto do teclado de números, toque no km/L, leitura do verde Mata no sol.
 - **Corrigido na v0.51.1:** Configurações mostrava "v0.47.0" fixo desde a v0.48; agora mostra a versão real e o teste `versao_label_test.dart` trava pubspec × tela × README. Nenhum commit local pendente.
-- **Últimas versões:** v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
+- **Últimas versões:** v0.54.0 layout novo; v0.53.x ponte com o chat; v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
 - **CI:** `build-apk.yml` (push em `main` com `app/**`) só compila e publica em `ci-latest`; `build-aab.yml` é manual. Nenhum roda `analyze`/`test`.
 - **Play Store:** pacote pronto em `LANCAMENTO.md`; o `INICIO` antigo dizia que o AAB em `ci-latest` era da v0.38.0 e que `feature_graphic.png` ainda tinha arte antiga —
   **não conferi** o estado atual no Console nem o AAB hoje. Falta só o usuário (criar app, subir AAB, teste fechado).
@@ -129,8 +132,8 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 **Diário do carro do usuário** — app Flutter (Android, marca VinyApps), pacote `com.vinyapps.carlog`, nome de exibição "CarLog", `minSdk 23` (exigência do Firebase Auth),
 Flutter 3.44.7 / Dart 3.12.2 em `/root/flutter`. **Local primeiro** (funciona offline); nuvem opcional e automática quando logado no Google.
 
-**O que existe:** home com cabeçalho do veículo e atalhos, vários modos de topo (painel, grade, progresso, racing, lista, teclas, cartões, atenção) e temas (inclui claro "Daylight");
-**Abastecimento**, **Consumo/Média** (km/L por trecho tanque-cheio→tanque-cheio, média por mês, trecho fora da média, calculadora), **Revisões** (Programar + Histórico buscável,
+**O que existe:** tela inicial com os modos **Grade** e **Atenção** (botão no topo; `features/home/`: `home_screen`, `dados_home`, `modo_grade`, `modo_atencao`), carro no topo (toque no nome troca/edita), barra de baixo Abastecer + Outro; duas cores, **Colheita** e **Mata**;
+**Abastecer** com teclado próprio (`features/abastecimento/`), **Combustível** (`features/combustivel/`: gráfico de consumo/gasto/preço + abastecimentos por mês; km/L por trecho tanque-cheio→tanque-cheio, trecho fora da média, média avulsa), **Custo do carro** (`features/custo/`, cálculo em `util/custo.dart`: combustível + revisões e reparos por mês/ano/tudo e por km), **Revisões** (Programar + Histórico buscável,
 previsão por ritmo, OCR "Ler foto"), **Minha FIPE** (cascata marca/modelo/ano, "Atualizar FIPE"), **Calibragem**, **Lembretes** (notificações, fuso fixo), **multi-veículo até 3**,
 **backup** exportar/importar (mescla por id, local vence, nunca apaga), idiomas pt/en/es.
 
@@ -140,7 +143,7 @@ previsão por ritmo, OCR "Ler foto"), **Minha FIPE** (cascata marca/modelo/ano, 
 `auth_service.dart`, `notifications.dart`, `alertas.dart`, `ocr_service.dart` + `ocr/`), `util/` (`consumo.dart`, `format.dart`, `ids.dart`, `messenger.dart`), `theme/`, `l10n/`, `widgets/`,
 `features/` (`home`, `veiculo`, `abastecimento`, `media`, `revisoes`, `fipe`, `calibragem`, `lembretes`, `config`), `firebase_config.dart`, `firebase_options.dart`. Padrões em `ARQUITETURA.md`.
 
-**Testes** (`app/test/`): consumo, revisão, backup (merge), OCR (casos/data/filtro/km), FIPE, formatação, itens sugeridos, temas, layouts da home, `versao_label_test` (guarda de versão).
+**Testes** (`app/test/`): consumo, revisão, backup (merge), OCR (casos/data/filtro/km), FIPE, formatação, itens sugeridos, custo, telas (comportamento e prévia), ponte, `versao_label_test` (guarda de versão).
 
 **Ferramentas:** `tools/gerar_icone.py` (Pillow, `tools_venv/`, roda da raiz do repo) · `scripts/release.sh` · `store/` (ícone 512, gráfico de recurso, screenshots).
 
