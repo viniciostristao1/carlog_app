@@ -2,6 +2,16 @@
 
 Topo = mais recente. Registrar aqui toda decisão técnica, gotcha e o "porquê".
 
+## 2027-01-01 — v0.55.0: Revisões com ícones + serv/prog/lemb na ponte
+
+- **Pedido do dono:** "mais intuitivo e não tanto informações escritas" em Programar e Histórico; viu as imagens e aprovou. Telas: `features/revisoes/` (`grade_pecas.dart` = grade e busca, `programar_folha.dart`, `revisao_form_screen.dart`, `revisoes_screen.dart`).
+- **Ícone por palavra:** `areaDe()` (`itens_sugeridos.dart`) acha a parte do carro pelo nome da peça; a ordem da lista importa ("filtro de óleo" é filtro, "disco de embreagem" é câmbio). Peça nova no catálogo = conferir `areaDe` no teste. O nome salvo é sempre o do catálogo, em português; o botão mostra o nome curto (`nomeAtalho`).
+- **Bug corrigido:** editar um item programado relia "60.000" como 60 km (`parseNumero` trata ponto como decimal). Campo de km agora usa `FormatoKm` + `digitos()`; nunca `parseNumero`.
+- **Item feito** marca como pago o lembrete ligado a ele (antes continuava em Atenção). O check continua sem mudar o km (pedido da v0.42); repetir é um botão à parte.
+- **Uma regra só** para o lembrete do item: `lembreteDoItem` (`services/alertas.dart`), usada pela tela e pela ponte.
+- **Ponte:** `ponte_manutencao.dart` é `part` de `ponte.dart`. A foto ganhou `revisoes`, `programacao` e `lembretes`, sem o `textoBruto` da nota (pode ter CPF e endereço). O `carlog.py` recusa os comandos novos se a última foto for de app antigo, que os consumiria com "comando desconhecido". O servidor não mudou.
+- **Teste de tela:** `ListView` só constrói o que está perto da tela; `ensureVisible` falha com "No element" e é preciso `scrollUntilVisible` antes. Trocar a tela com a folha aberta deixa a folha na prévia: fechar com `Navigator.pop`.
+
 ## 2026-12-23 — v0.54.0: layout novo, duas paletas, Desfazer, custo do carro
 
 - **Dono escolheu em galeria de imagens:** Início 2 + 3 (Grade e Atenção coexistem), Abastecer 2, Combustível 1, melhorias B (dois apps), D (Desfazer) e E (custo). Mockups e prévias em `/root/backups/mockups_carlog_2026-12-23/`; telas antigas em `/root/backups/carlog_antes_v054/`.

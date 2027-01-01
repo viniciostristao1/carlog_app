@@ -32,7 +32,7 @@
 |---|---|---|---|---|
 | `publicar-carlog` | o ciclo tem muitos passos em ordem fixa (auditar branch da DeepSeek, versão, push, CI, `release.sh`, docs, link) e o texto "vX" de Configurações já ficou 4 versões atrasado | ao terminar/mesclar uma mudança aprovada ("publica", "manda o APK", "solta a versão") | seguir os passos da skill, um comando pesado por vez | `AGENTS.md` §1, §3–§5, `scripts/release.sh`, `.github/workflows/build-apk.yml` |
 | `trocar-icone` | o ícone/logo foi trocado 5 vezes (v0.26, 0.34, 0.37, 0.43, 0.46); cada vez exige script, `flutter_launcher_icons` e o `store/icon_512` | quando o usuário mandar uma arte nova de ícone ou logo | `tools/gerar_icone.py` → `dart run flutter_launcher_icons` → `store/icon_512.png` | `tools/gerar_icone.py`, `APRENDIZADOS.md` (v0.43.0 e v0.46.0) |
-| `ponte-carlog` | o dono pede no chat para lançar/corrigir/apagar abastecimento e calibragem; comando é real, vale só quando ele puxa a Home, e a foto pode estar velha | pedido sobre abastecimento, odômetro, litros, preço ou calibragem, ou "quanto gastei" | `consulta.py` → `carlog.py` → dono puxa → `resultados` | `ponte/LEIA-ME.md`, §6 |
+| `ponte-carlog` | o dono pede no chat para lançar/corrigir/apagar abastecimento, calibragem, revisão, troca programada e lembrete; comando é real, vale só quando ele puxa a Home, e a foto pode estar velha | pedido sobre abastecimento, calibragem, revisão/reparo, troca programada ou lembrete, ou "quanto gastei", "quando troquei o óleo" | `consulta.py` → `carlog.py` → dono puxa → `resultados` | `ponte/LEIA-ME.md`, §6 |
 
 ## 1. Regras de ouro (NÃO violar)
 
@@ -107,20 +107,21 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 ## 6. Canal externo
 
 - **Abastecimento pedido no chat vai para dois apps** (dono, 2026-12-23): CarLog (tudo) + Nestwallet (valor, Carro → Gasolina); ver a skill `ponte-carlog`.
-- **Ponte com o chat (v0.53.0, 2026-12-21):** o dono pede no chat do Claude e a IA lança, corrige e apaga **abastecimentos e calibragens** pelo app instalado: caixa na VPS (`/opt/carlog-ponte`), o app só busca quando o dono **puxa a Home para baixo**. Manual: [`ponte/LEIA-ME.md`](ponte/LEIA-ME.md); skill `ponte-carlog`. Repo público: endereço e chave **não** estão no repo (código de conexão só no celular e em `/opt/carlog-ponte/.env`). Mudou o formato dos comandos → `ponte.dart` + teste + `carlog.py` + manual juntos.
+- **Ponte com o chat (v0.53.0, 2026-12-21; ampliada na v0.55.0):** o dono pede no chat do Claude e a IA lança, corrige e apaga **abastecimentos, calibragens, serviços do histórico, trocas programadas e lembretes** pelo app instalado: caixa na VPS (`/opt/carlog-ponte`), o app só busca quando o dono **puxa a Home para baixo**. Manual: [`ponte/LEIA-ME.md`](ponte/LEIA-ME.md); skill `ponte-carlog`. Repo público: endereço e chave **não** estão no repo (código de conexão só no celular e em `/opt/carlog-ponte/.env`). Mudou o formato dos comandos → `ponte.dart` (ou `ponte_manutencao.dart`) + teste + `carlog.py` + manual juntos.
 - **DeepSeek:** só por branch/PR (§1). Ela não vê a memória do Claude: tudo que precisa está neste repositório.
 - **Firebase** (projeto `carlog-b4ef3`): login Google + Firestore, `kFirebaseConfigured = true` (`app/lib/firebase_config.dart`). Regras em `firestore.rules`; **o deploy das regras é
   manual** (colar no console — `FIREBASE.md`). Não troque projeto/chaves. Cada store local vira um campo JSON em `users/{uid}` (lista em `store_keys.dart`).
 - **Play Store:** manual, só o usuário (`LANCAMENTO.md`; AAB por `gh workflow run build-aab.yml`; cada upload exige `versionCode` maior). Política/termos: repo `carlog-privacidade`.
 - **FIPE:** API pública gratuita (parallelum), sem chave.
 
-## 7. Estado atual (conferido em 2026-12-23)
+## 7. Estado atual (conferido em 2027-01-01)
 
-- **Versão:** `0.54.0+66` no `pubspec.yaml` (2026-12-23): layout novo escolhido pelo dono, duas paletas, Desfazer, custo do carro. Repositório PÚBLICO.
-- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **105 testes, todos verdes** (2026-12-23). Novos: `telas_test.dart` (comportamento), `custo_test.dart` (custo, contraste das cores), `previa_test.dart` (todas as telas, nas duas cores e em 340×640 com letra 1,3), `apoio.dart` (dados inventados + fontes).
+- **Versão:** `0.55.0+67` no `pubspec.yaml` (2027-01-01): Programar e Histórico com ícones; revisões, programação e lembretes pelo chat. Repositório PÚBLICO.
+- **Verificação:** `flutter analyze lib/` → "No issues found!"; `flutter test -j 1` → **122 testes, todos verdes** (2027-01-01). Da v0.55.0: `revisoes_icones_test.dart` e mais casos em `ponte_test.dart`. Da v0.54.0: `telas_test.dart` (comportamento), `custo_test.dart` (custo, contraste das cores), `previa_test.dart` (todas as telas, nas duas cores e em 340×640 com letra 1,3), `apoio.dart` (dados inventados + fontes).
+- **Não conferido no aparelho (v0.55.0):** as telas novas de Revisões e o primeiro comando `serv`/`prog`/`lemb` de verdade (o dono estava na v0.53.1 em 31/12/2026). **Pendente de decisão dele:** se o valor de revisão pedido no chat também entra no Nestwallet.
 - **Não conferido no aparelho (v0.54.0):** conforto do teclado de números, toque no km/L, leitura do verde Mata no sol.
 - **Corrigido na v0.51.1:** Configurações mostrava "v0.47.0" fixo desde a v0.48; agora mostra a versão real e o teste `versao_label_test.dart` trava pubspec × tela × README. Nenhum commit local pendente.
-- **Últimas versões:** v0.54.0 layout novo; v0.53.x ponte com o chat; v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
+- **Últimas versões:** v0.55.0 Revisões com ícones e ponte ampliada; v0.54.0 layout novo; v0.53.x ponte com o chat; v0.52.0 modo de topo "Atenção" (só o que pede ação, com chips de carro); v0.51.1 versão certa em Configurações; v0.51.0 "Média por mês" no Consumo; v0.50.0 trecho fora da média; v0.49.0 abastecimento ignorado no cálculo; v0.48.0 home em cartões. Detalhe em `ATUALIZACOES.md`.
 - **CI:** `build-apk.yml` (push em `main` com `app/**`) só compila e publica em `ci-latest`; `build-aab.yml` é manual. Nenhum roda `analyze`/`test`.
 - **Play Store:** pacote pronto em `LANCAMENTO.md`; o `INICIO` antigo dizia que o AAB em `ci-latest` era da v0.38.0 e que `feature_graphic.png` ainda tinha arte antiga —
   **não conferi** o estado atual no Console nem o AAB hoje. Falta só o usuário (criar app, subir AAB, teste fechado).
@@ -133,8 +134,8 @@ Mudança **só de documentação/skills** (raiz, `docs/`, `.claude/`) = commit +
 Flutter 3.44.7 / Dart 3.12.2 em `/root/flutter`. **Local primeiro** (funciona offline); nuvem opcional e automática quando logado no Google.
 
 **O que existe:** tela inicial com os modos **Grade** e **Atenção** (botão no topo; `features/home/`: `home_screen`, `dados_home`, `modo_grade`, `modo_atencao`), carro no topo (toque no nome troca/edita), barra de baixo Abastecer + Outro; duas cores, **Colheita** e **Mata**;
-**Abastecer** com teclado próprio (`features/abastecimento/`), **Combustível** (`features/combustivel/`: gráfico de consumo/gasto/preço + abastecimentos por mês; km/L por trecho tanque-cheio→tanque-cheio, trecho fora da média, média avulsa), **Custo do carro** (`features/custo/`, cálculo em `util/custo.dart`: combustível + revisões e reparos por mês/ano/tudo e por km), **Revisões** (Programar + Histórico buscável,
-previsão por ritmo, OCR "Ler foto"), **Minha FIPE** (cascata marca/modelo/ano, "Atualizar FIPE"), **Calibragem**, **Lembretes** (notificações, fuso fixo), **multi-veículo até 3**,
+**Abastecer** com teclado próprio (`features/abastecimento/`), **Combustível** (`features/combustivel/`: gráfico de consumo/gasto/preço + abastecimentos por mês; km/L por trecho tanque-cheio→tanque-cheio, trecho fora da média, média avulsa), **Custo do carro** (`features/custo/`, cálculo em `util/custo.dart`: combustível + revisões e reparos por mês/ano/tudo e por km), **Revisões** (Programar + Histórico com grade de ícones, filtro por parte do carro e busca,
+previsão por ritmo, OCR "Fotografar a nota"), **Minha FIPE** (cascata marca/modelo/ano, "Atualizar FIPE"), **Calibragem**, **Lembretes** (notificações, fuso fixo), **multi-veículo até 3**,
 **backup** exportar/importar (mescla por id, local vence, nunca apaga), idiomas pt/en/es.
 
 **Princípios:** rápido (poucos toques) · local primeiro · sem dado inventado (média e consumo saem do que o usuário lança) · tudo editável e excluível.
