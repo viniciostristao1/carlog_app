@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/strings.dart';
-import '../../models/lembrete.dart';
 import '../../models/programacao.dart';
 import '../../models/revisao.dart';
-import '../../models/veiculo.dart';
 import '../../services/prefs.dart';
 import '../../services/repositories.dart';
 import '../../theme/app_colors.dart';
 import '../../util/consumo.dart';
 import '../../util/format.dart';
-import '../../util/ids.dart';
 import '../../util/messenger.dart';
 import '../../widgets/estado_vazio.dart';
 import '../../widgets/pecas.dart';
+import 'grade_pecas.dart';
 import 'itens_sugeridos.dart';
+import 'programar_folha.dart';
 import 'revisao_form_screen.dart';
 
 class RevisoesScreen extends ConsumerStatefulWidget {
@@ -30,6 +28,7 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tab;
   final _busca = TextEditingController();
+  Area? _area; // filtro do Histórico
 
   @override
   void initState() {
@@ -73,7 +72,7 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
       ),
       floatingActionButton: _tab.index == 0
           ? FloatingActionButton.extended(
-              onPressed: () => _abrirItemSheet(),
+              onPressed: () => abrirProgramar(context),
               icon: const Icon(Icons.add),
               label: Text(t.adicionar),
             )
@@ -127,10 +126,6 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
     avisarComDesfazer(t.apagado, t.desfazer, () => n.salvar(r));
   }
 
-  Future<void> _abrirItemSheet({ItemProgramado? original}) async {
-    await abrirFolha(context, _ItemSheet(original: original));
-  }
-
   // ─────────────────────────── Programar ───────────────────────────
 
   Widget _programar() {
@@ -138,12 +133,12 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
     final abastecimentos = ref.watch(abastecimentosDoVeiculoProvider);
     final odo = ultimoOdometro(abastecimentos);
     final ritmo = ritmoKmPorDia(abastecimentos);
+    double? faltam(ItemProgramado it) => it.kmAlvo == null || odo == null ? null : it.kmAlvo! - odo;
 
     final itens = [...(ref.watch(programacaoDoVeiculoProvider))]
       ..sort((a, b) {
         if (a.feito != b.feito) return a.feito ? 1 : -1;
-        final fa = _faltam(a, odo);
-        final fb = _faltam(b, odo);
+        final fa = faltam(a), fb = faltam(b);
         if (fa != null && fb != null) return fa.compareTo(fb);
         if (fa != null) return -1;
         if (fb != null) return 1;
@@ -151,361 +146,346 @@ class _RevisoesScreenState extends ConsumerState<RevisoesScreen>
       });
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
       children: [
-        _CartaoProximaRevisao(),
-        const SizedBox(height: 14),
+        const _ProximaRevisao(),
+        const SizedBox(height: 12),
         if (itens.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: EstadoVazio(
-              icone: Icons.checklist,
-              titulo: t.nadaProgramado,
-              subtitulo: t.nadaProgramadoSub,
-            ),
+            child: EstadoVazio(icone: Icons.event_repeat, titulo: t.nadaProgramado, subtitulo: t.nadaProgramadoSub),
           )
         else
-          ...itens.map((it) => _LinhaProgramado(
-                item: it,
-                odometroAtual: odo,
-                ritmoKmDia: ritmo,
-                onToggle: () => _alternarFeito(it),
-                onEditar: () => _abrirItemSheet(original: it),
-                onExcluir: () => _excluirItem(it),
-              )),
+          for (final it in itens)
+            _CartaoProgramado(
+              key: ValueKey(it.id),
+              item: it,
+              faltam: faltam(it),
+              data: faltam(it) == null ? null : previsaoData(faltam(it)!, ritmo),
+              progresso: progressoProgramado(it, abastecimentos),
+              odometro: odo,
+              onFeito: () => _alternarFeito(it),
+              onHistorico: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisaoFormScreen(itensIniciais: [it.descricao]))),
+              onDeNovo: odo == null ? null : () => _deNovo(it, odo),
+            ),
       ],
     );
   }
 
-  double? _faltam(ItemProgramado it, double? odo) {
-    if (it.kmAlvo == null || odo == null) return null;
-    return it.kmAlvo! - odo;
-  }
-
-  /// O check só marca/desmarca como feito — o km (alvo/intervalo) não muda.
-  /// Se o usuário quiser reagendar, edita o item (o lembrete é atualizado lá).
-  void _alternarFeito(ItemProgramado it) {
-    ref.read(programacaoProvider.notifier).salvar(it.copyWith(feito: !it.feito));
-  }
-
-  /// Remove o item e o lembrete de previsão ligado a ele (se houver).
-  Future<void> _excluirItem(ItemProgramado it) async {
-    final t = ref.read(stringsProvider);
-    final itens = ref.read(programacaoProvider.notifier);
+  /// O check só marca/desmarca — o km não muda. O aviso ligado ao item
+  /// acompanha: item feito não continua pedindo atenção na tela inicial.
+  Future<void> _alternarFeito(ItemProgramado it) async {
     final avisos = ref.read(lembretesProvider.notifier);
+    final itens = ref.read(programacaoProvider.notifier);
     final ligados = (await ref.read(lembretesProvider.future)).where((l) => l.programacaoId == it.id).toList();
-    await itens.remover(it.id);
-    await avisos.removerVarios(ligados.map((l) => l.id));
-    avisarComDesfazer(t.apagado, t.desfazer, () async {
-      await itens.salvar(it);
-      for (final l in ligados) {
-        await avisos.salvar(l);
-      }
-    });
+    await itens.salvar(it.copyWith(feito: !it.feito));
+    for (final l in ligados) {
+      await avisos.salvar(l.copyWith(pago: !it.feito));
+    }
+  }
+
+  /// Item feito que se repete: volta para a lista, um intervalo à frente.
+  Future<void> _deNovo(ItemProgramado it, double odo) async {
+    final t = ref.read(stringsProvider);
+    final novo = it.copyWith(feito: false, kmAlvo: odo + it.intervaloKm!);
+    final avisa = (await ref.read(lembretesProvider.future)).any((l) => l.programacaoId == it.id);
+    await ref.read(programacaoProvider.notifier).salvar(novo);
+    if (!mounted) return;
+    await sincronizarLembrete(ref, novo, criar: avisa);
+    avisar(t.programadoAos(km(novo.kmAlvo!)));
   }
 
   // ─────────────────────────── Histórico ───────────────────────────
 
   Widget _historico() {
     final t = ref.watch(stringsProvider);
-    final todas = [...(ref.watch(revisoesDoVeiculoProvider))]
-      ..sort((a, b) => b.data.compareTo(a.data));
+    final todas = [...(ref.watch(revisoesDoVeiculoProvider))]..sort((a, b) => b.data.compareTo(a.data));
+    final areas = {for (final r in todas) ..._areasDe(r)};
+    final area = areas.contains(_area) ? _area : null; // o último item da área pode ter sido apagado
     final termoExibido = _busca.text.trim();
     final termo = semAcento(termoExibido); // busca ignora acento e caixa
-    final lista = termo.isEmpty
-        ? todas
-        : todas.where((r) => semAcento(r.indiceBusca).contains(termo)).toList();
+    final lista = [
+      for (final r in todas)
+        if ((termo.isEmpty || semAcento(r.indiceBusca).contains(termo)) && (area == null || _areasDe(r).contains(area))) r,
+    ];
+
+    final filhos = <Widget>[];
+    int? ano;
+    for (final r in lista) {
+      if (r.data.year != ano) {
+        ano = r.data.year;
+        final total = lista.where((x) => x.data.year == ano).fold<double>(0, (s, x) => s + (x.custo ?? 0));
+        filhos.add(Padding(
+          padding: EdgeInsets.fromLTRB(4, filhos.isEmpty ? 4 : 14, 4, 10),
+          child: TituloParte('$ano', direita: total > 0 ? moeda(total) : null),
+        ));
+      }
+      filhos.add(_CartaoRevisao(
+        key: ValueKey(r.id),
+        r: r,
+        termo: termo,
+        area: area,
+        onEditar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisaoFormScreen(original: r))),
+        onExcluir: () => _apagarRevisao(r),
+      ));
+    }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
       children: [
-        TextField(
-          controller: _busca,
-          decoration: InputDecoration(
-            hintText: t.buscarPecaServico,
-            prefixIcon: Icon(Icons.search, color: AppColors.dim),
-            suffixIcon: termo.isNotEmpty
-                ? IconButton(
-                    icon: Icon(Icons.close, color: AppColors.dim),
-                    onPressed: () => _busca.clear(),
-                  )
-                : null,
+        if (todas.isNotEmpty) ...[
+          TextField(
+            controller: _busca,
+            decoration: InputDecoration(
+              hintText: t.buscarPecaServico,
+              prefixIcon: Icon(Icons.search, color: AppColors.dim),
+              suffixIcon: termo.isEmpty ? null : IconButton(icon: Icon(Icons.close, color: AppColors.dim), onPressed: _busca.clear),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          if (areas.length > 1) ...[const SizedBox(height: 10), _filtroAreas(t, areas, area)],
+          if (area != null && lista.isNotEmpty) ...[const SizedBox(height: 12), _ultimaVez(t, area, lista.first)],
+          const SizedBox(height: 10),
+        ],
         if (todas.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 40),
-            child: EstadoVazio(
-              icone: Icons.build_circle_outlined,
-              titulo: t.semRevisoes,
-              subtitulo: t.semRevisoesSub,
-            ),
+            child: EstadoVazio(icone: Icons.build_circle_outlined, titulo: t.semRevisoes, subtitulo: t.semRevisoesSub),
           )
         else if (lista.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 30),
-            child: Text(t.nadaEncontradoPara(termoExibido),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.dim)),
-          )
-        else
-          ...lista.map((r) => _CartaoRevisao(
-                r: r,
-                termo: termo,
-                onEditar: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => RevisaoFormScreen(original: r))),
-                onExcluir: () => _apagarRevisao(r),
-              )),
+            child: Text(termo.isEmpty ? t.nadaEncontrado : t.nadaEncontradoPara(termoExibido),
+                textAlign: TextAlign.center, style: TextStyle(color: AppColors.dim)),
+          ),
+        ...filhos,
       ],
+    );
+  }
+
+  /// Fileira de ícones: só as partes do carro que já aparecem no histórico.
+  Widget _filtroAreas(AppStrings t, Set<Area> areas, Area? atual) => SizedBox(
+        height: MediaQuery.textScalerOf(context).scale(18) + 55,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (final a in Area.values)
+              if (areas.contains(a))
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: SizedBox(
+                    width: 78,
+                    child: BotaoIcone(
+                      key: ValueKey('area:${a.name}'),
+                      icone: a.icone,
+                      nome: t.nomeArea(a),
+                      marcado: a == atual,
+                      onTap: () => setState(() => _area = a == atual ? null : a),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      );
+
+  /// Responde "quando foi a última troca de óleo?" num toque.
+  Widget _ultimaVez(AppStrings t, Area area, Revisao r) {
+    final odo = ultimoOdometro(ref.watch(abastecimentosDoVeiculoProvider));
+    final rodou = odo != null && r.odometro != null && odo > r.odometro! ? odo - r.odometro! : null;
+    return Cartao(
+      child: Row(children: [
+        IconeArea(area.icone),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.ultimaVez(t.desdeAte(r.data)), style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
+            if (rodou != null) Text(t.rodouDepois(km(rodou)), style: TextStyle(color: AppColors.dim, fontSize: 13.5)),
+          ]),
+        ),
+      ]),
     );
   }
 }
 
-/// Mantém em dia o lembrete de previsão ligado a um item da Programar:
-/// - cria (ou atualiza data/título) quando o item tem km-alvo ou intervalo;
-/// - remove quando o item perdeu km/intervalo ou o usuário desligou o switch.
-/// O vínculo é pelo `programacaoId` — lembretes manuais nunca são tocados.
-Future<void> _sincronizarLembrete(
-  WidgetRef ref,
-  ItemProgramado item, {
-  required bool criar,
-}) async {
-  final atual = await ref.read(lembretesProvider.future);
-  final existentes =
-      atual.where((l) => l.programacaoId == item.id).toList();
-  final temPrevisao = item.kmAlvo != null || item.intervaloKm != null;
+/// Partes do carro mexidas num serviço (pelas peças; sem peças, pelo título).
+Set<Area> _areasDe(Revisao r) => r.itens.isEmpty ? {areaDe(r.titulo)} : {for (final it in r.itens) areaDe(separaPreco(it).$1)};
 
-  if (!criar || !temPrevisao) {
-    for (final l in existentes) {
-      await ref.read(lembretesProvider.notifier).remover(l.id);
-    }
-    return;
-  }
+/// Barra de "quanto já rodou" até o km combinado.
+class _Barra extends StatelessWidget {
+  final double valor;
+  final Color cor;
+  const _Barra(this.valor, this.cor);
 
-  final ab = ref.read(abastecimentosDoVeiculoProvider);
-  final veic = ref.read(veiculoSelecionadoProvider);
-  final venc = previsaoLembreteProgramado(
-      item, ab, veic?.revisaoIntervaloMeses ?? 6);
-
-  if (existentes.isEmpty) {
-    await ref.read(lembretesProvider.notifier).salvar(Lembrete(
-          id: novoId(),
-          veiculoId: item.veiculoId,
-          tipo: TipoLembrete.revisao,
-          titulo: item.descricao,
-          vencimento: venc,
-          recorrencia: Recorrencia.nenhuma,
-          programacaoId: item.id,
-        ));
-  } else {
-    final l = existentes.first;
-    await ref.read(lembretesProvider.notifier).salvar(l.copyWith(
-          titulo: item.descricao,
-          vencimento: venc,
-          // Alvo novo = nova ocorrência: volta a avisar (desmarca o "pago").
-          pago: l.vencimento == venc ? l.pago : false,
-        ));
-  }
-}
-
-class _CartaoProximaRevisao extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = ref.watch(stringsProvider);
-    final Veiculo? v = ref.watch(veiculoSelecionadoProvider);
-    final abastecimentos = ref.watch(abastecimentosDoVeiculoProvider);
-    final revisoes = ref.watch(revisoesDoVeiculoProvider);
-
-    Widget wrap(Widget child) => Card(
-          child: Padding(padding: const EdgeInsets.all(16), child: child),
-        );
-
-    final p = v == null
-        ? PrevisaoRevisao.vazio
-        : preverRevisao(v, abastecimentos, revisoes);
-
-    if (v == null || p.alvoKm == null) {
-      return wrap(Row(children: [
-        Icon(Icons.event_repeat, color: AppColors.accent),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            t.registreParaEstimar,
-            style: TextStyle(color: AppColors.dim, fontSize: 13),
-          ),
-        ),
-      ]));
-    }
-
-    final alvoKm = p.alvoKm!;
-    // Data quando dá para estimar; senão, "faltam X km" explícito (item 4).
-    final previsao = p.data != null
-        ? dataLonga(p.data!)
-        : (p.faltamKm != null && p.faltamKm! > 0)
-            ? t.faltamKm(km(p.faltamKm!))
-            : '—';
-    final vencida = p.vencida;
-    final media12 = p.mediaKmMes12;
-
-    return wrap(Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [
-          Icon(vencida ? Icons.warning_amber_rounded : Icons.event_repeat,
-              color: 
-                  vencida ? AppColors.warn : AppColors.accent),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-                vencida ? t.revisaoPodeVencida : t.proximaRevisao,
-                style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600)),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _mini(t.alvo, km(alvoKm))),
-          Expanded(
-              child: _mini(vencida ? t.estavaPrevista : t.previsao, previsao)),
-        ]),
-        if (media12 != null) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surface2,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(children: [
-              Icon(Icons.trending_up,
-                  color: AppColors.accent, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(t.mediaUlt12,
-                    style: TextStyle(color: AppColors.dim, fontSize: 12.5)),
-              ),
-              Text(t.porMes(km(media12)),
-                  style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600)),
-            ]),
-          ),
-        ],
-      ],
-    ));
-  }
-
-  Widget _mini(String r, String v) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(v,
-              style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text(r, style: TextStyle(color: AppColors.dim2, fontSize: 11.5)),
-        ],
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: LinearProgressIndicator(value: valor, minHeight: 9, color: cor, backgroundColor: AppColors.surface2),
       );
 }
 
-class _LinhaProgramado extends ConsumerWidget {
-  final ItemProgramado item;
-  final double? odometroAtual;
-  final double? ritmoKmDia;
-  final VoidCallback onToggle;
-  final VoidCallback onEditar;
+class _ProximaRevisao extends ConsumerWidget {
+  const _ProximaRevisao();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(stringsProvider);
+    final v = ref.watch(veiculoSelecionadoProvider);
+    final ab = ref.watch(abastecimentosDoVeiculoProvider);
+    final revs = ref.watch(revisoesDoVeiculoProvider);
+    final p = v == null ? PrevisaoRevisao.vazio : preverRevisao(v, ab, revs);
+    if (v == null || p.alvoKm == null) {
+      return Cartao(
+        child: Row(children: [
+          const IconeArea(Icons.event_repeat),
+          const SizedBox(width: 12),
+          Expanded(child: Text(t.registreParaEstimar, style: TextStyle(color: AppColors.dim, fontSize: 13.5))),
+        ]),
+      );
+    }
+    final falta = p.faltamKm;
+    final cor = p.vencida ? AppColors.danger : AppColors.accent;
+    final numero = falta == null
+        ? km(p.alvoKm!)
+        : falta > 0
+            ? t.faltamKm(km(falta))
+            : t.passouKm(km(-falta));
+    final apoio = TextStyle(color: AppColors.dim, fontSize: 13.5);
+    return Cartao(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          IconeArea(p.vencida ? Icons.warning_amber_rounded : Icons.event_repeat, cor: cor, fundo: p.vencida ? AppColors.fundoDanger : null),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.vencida ? t.revisaoPodeVencida : t.proximaRevisao, style: apoio),
+              Text(numero, style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        _Barra(p.vencida ? 1 : progressoRevisao(v, ab, revs).fracao ?? 0, cor),
+        const SizedBox(height: 8),
+        Wrap(spacing: 14, runSpacing: 4, children: [
+          _dado(Icons.flag_outlined, km(p.alvoKm!)),
+          if (p.data != null) _dado(Icons.event, diaMes(p.data!)),
+          if (p.mediaKmMes12 != null) _dado(Icons.trending_up, t.porMes(km(p.mediaKmMes12!))),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Ícone pequeno + valor: troca o rótulo escrito ("Alvo", "Previsão").
+Widget _dado(IconData i, String texto, {Color? cor}) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(i, size: 16, color: cor ?? AppColors.dim),
+      const SizedBox(width: 4),
+      Flexible(child: Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: cor ?? AppColors.dim, fontSize: 13.5))),
+    ]);
+
+class _DeslizaParaApagar extends StatelessWidget {
+  final String id;
   final VoidCallback onExcluir;
-  const _LinhaProgramado({
+  final Widget child;
+  const _DeslizaParaApagar({required this.id, required this.onExcluir, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Dismissible(
+          key: ValueKey('desliza:$id'),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 20),
+            decoration: BoxDecoration(color: AppColors.fundoDanger, borderRadius: Cartao.raio),
+            child: Icon(Icons.delete_outline, color: AppColors.danger),
+          ),
+          onDismissed: (_) => onExcluir(),
+          child: child,
+        ),
+      );
+}
+
+class _CartaoProgramado extends ConsumerWidget {
+  final ItemProgramado item;
+  final double? faltam, progresso, odometro;
+  final DateTime? data;
+  final VoidCallback onFeito, onHistorico;
+  final VoidCallback? onDeNovo;
+  const _CartaoProgramado({
+    super.key,
     required this.item,
-    required this.odometroAtual,
-    required this.ritmoKmDia,
-    required this.onToggle,
-    required this.onEditar,
-    required this.onExcluir,
+    required this.faltam,
+    required this.data,
+    required this.progresso,
+    required this.odometro,
+    required this.onFeito,
+    required this.onHistorico,
+    required this.onDeNovo,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(stringsProvider);
-    final partes = <String>[];
-    Color corSub = AppColors.dim;
-    if (item.kmAlvo != null) {
-      partes.add(t.paraKm(km(item.kmAlvo!)));
-      if (odometroAtual != null) {
-        final faltam = item.kmAlvo! - odometroAtual!;
-        if (faltam <= 0) {
-          partes.add(t.vencido);
-          corSub = AppColors.warn;
-        } else {
-          partes.add(t.faltamKm(km(faltam)));
-          final data = previsaoData(faltam, ritmoKmDia);
-          if (data != null) partes.add('≈ ${dataCurta(data)}');
-          if (faltam <= 500) corSub = AppColors.warn;
-        }
-      }
-    }
-    if (item.intervaloKm != null) {
-      partes.add(t.aCadaKmValor(km(item.intervaloKm!.toDouble())));
-    }
-    final sub = partes.join(' · ');
+    final f = faltam;
+    final passou = !item.feito && f != null && f <= 0;
+    final perto = !item.feito && f != null && f > 0 && f <= 500;
+    final cor = passou ? AppColors.danger : (perto ? AppColors.warn : AppColors.accent);
+    final linha = f != null
+        ? (f > 0 ? t.faltamKm(km(f)) : t.passouKm(km(-f)))
+        : item.kmAlvo != null
+            ? t.paraKm(km(item.kmAlvo!))
+            : null;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onEditar,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: Icon(
-                    item.feito
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    color: item.feito ? AppColors.ok : AppColors.dim,
-                  ),
-                  onPressed: onToggle,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.descricao,
-                        style: TextStyle(
-                          color: item.feito ? AppColors.dim2 : AppColors.text,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          decoration:
-                              item.feito ? TextDecoration.lineThrough : null,
-                        ),
-                      ),
-                      if (sub.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(sub,
-                            style: TextStyle(color: corSub, fontSize: 12.5)),
-                      ],
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon:
-                      Icon(Icons.close, size: 18, color: AppColors.dim2),
-                  onPressed: onExcluir,
-                ),
-              ],
+    return _DeslizaParaApagar(
+      id: item.id,
+      onExcluir: () => excluirProgramado(ref, item),
+      child: Cartao(
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 14),
+        onTap: () => abrirProgramar(context, original: item),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            IconeArea(areaDe(item.descricao).icone, cor: item.feito ? AppColors.dim : cor, fundo: passou ? AppColors.fundoDanger : (perto ? AppColors.fundoWarn : null)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(item.descricao,
+                    style: TextStyle(
+                        color: item.feito ? AppColors.dim : AppColors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        decoration: item.feito ? TextDecoration.lineThrough : null)),
+                if (!item.feito && linha != null) Text(linha, style: TextStyle(color: passou || perto ? cor : AppColors.dim, fontSize: 14)),
+              ]),
             ),
-          ),
-        ),
+            IconButton(
+              tooltip: t.feito,
+              iconSize: 30,
+              icon: Icon(item.feito ? Icons.check_circle : Icons.check_circle_outline, color: item.feito ? AppColors.ok : AppColors.dim),
+              onPressed: onFeito,
+            ),
+          ]),
+          if (item.feito)
+            Padding(
+              padding: const EdgeInsets.only(top: 12, right: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                Pilula(texto: t.porNoHistorico, icone: Icons.history, onTap: onHistorico),
+                if (onDeNovo != null && item.intervaloKm != null)
+                  Pilula(texto: t.repetirAos(km(odometro! + item.intervaloKm!)), icone: Icons.repeat, onTap: onDeNovo!),
+              ]),
+            )
+          else if (progresso != null || item.intervaloKm != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12, right: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (progresso != null) ...[_Barra(progresso!, cor), const SizedBox(height: 8)],
+                Wrap(spacing: 14, runSpacing: 4, children: [
+                  if (item.kmAlvo != null) _dado(Icons.flag_outlined, km(item.kmAlvo!)),
+                  if (data != null) _dado(Icons.event, diaMes(data!)),
+                  if (item.intervaloKm != null) _dado(Icons.repeat, km(item.intervaloKm!)),
+                ]),
+              ]),
+            ),
+        ]),
       ),
     );
   }
@@ -514,353 +494,58 @@ class _LinhaProgramado extends ConsumerWidget {
 class _CartaoRevisao extends ConsumerWidget {
   final Revisao r;
   final String termo; // termo da lupa (sem acento/caixa), '' se não buscando
-  final VoidCallback onEditar;
-  final VoidCallback onExcluir;
-  const _CartaoRevisao(
-      {required this.r,
-      required this.termo,
-      required this.onEditar,
-      required this.onExcluir});
-
-  /// Itens mostrados na caixa (8) e colunas por linha (3). Com mais de 8 itens
-  /// o 9º chip é o "+N" (quantidade restante) — ex.: 8 itens + "+12".
-  static const _maxItens = 8;
-  static const _porLinha = 3;
+  final Area? area; // filtro de ícone ligado
+  final VoidCallback onEditar, onExcluir;
+  const _CartaoRevisao({super.key, required this.r, required this.termo, required this.area, required this.onEditar, required this.onExcluir});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(stringsProvider);
-    // Mostra até 8 itens em linhas de 3 (altura máxima fixa da caixa). Ao
-    // buscar, joga o item que casa para a frente e o destaca — e aí não encurta
-    // o texto, para o resultado da busca ficar visível.
-    final temBusca = termo.isNotEmpty;
-    bool casa(String it) => temBusca && semAcento(it).contains(termo);
-    final ordenados = temBusca
-        ? [...r.itens.where(casa), ...r.itens.where((it) => !casa(it))]
-        : r.itens;
-    final mostrados = ordenados.take(_maxItens).toList();
-    final extra = r.itens.length - mostrados.length;
+    // O que casa com a busca ou com o filtro vem primeiro, em destaque.
+    bool casa(String it) => (termo.isNotEmpty && semAcento(it).contains(termo)) || (area != null && areaDe(it) == area);
+    final nomes = [for (final it in r.itens) separaPreco(it).$1];
+    final ordenados = [...nomes.where(casa), ...nomes.where((n) => !casa(n))];
+    final icone = area ?? (r.titulo.isNotEmpty && areaDe(r.titulo) != Area.outro ? areaDe(r.titulo) : _areasDe(r).first);
 
-    return Dismissible(
-      key: ValueKey(r.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: AppColors.danger.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Icon(Icons.delete_outline, color: AppColors.danger),
-      ),
-      onDismissed: (_) => onExcluir(),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            onTap: onEditar,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        // Título + oficina na mesma linha (oficina com o
-                        // tamanho/fonte que já tinha na linha de baixo).
-                        child: Text.rich(
-                          TextSpan(
-                            text: r.titulo.isNotEmpty
-                                ? r.titulo
-                                : (r.ehRevisao ? t.revisao : t.reparo),
-                            children: [
-                              if (r.local.isNotEmpty)
-                                TextSpan(
-                                  text: ' • ${r.local}',
-                                  style: TextStyle(
-                                      color: AppColors.dim,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w400),
-                                ),
-                            ],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      if (r.custo != null)
-                        Text(moeda(r.custo!),
-                            style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    [
-                      dataCurta(r.data),
-                      if (r.odometro != null) km(r.odometro!),
-                    ].join(' · '),
-                    style: TextStyle(color: AppColors.dim, fontSize: 12.5),
-                  ),
-                  if (r.itens.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _gradeItens(t, mostrados, extra, temBusca, casa),
-                  ],
+    return _DeslizaParaApagar(
+      id: r.id,
+      onExcluir: onExcluir,
+      child: Cartao(
+        padding: const EdgeInsets.fromLTRB(14, 13, 16, 14),
+        onTap: onEditar,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            IconeArea(r.ehRevisao && area == null ? Icons.event_repeat : icone.icone),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.titulo.isNotEmpty ? r.titulo : (r.ehRevisao ? t.revisao : t.reparo),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
+                Text([diaMes(r.data), if (r.odometro != null) km(r.odometro!)].join(', '), style: TextStyle(color: AppColors.dim, fontSize: 13.5)),
+              ]),
+            ),
+            if (r.custo != null) ...[
+              const SizedBox(width: 8),
+              Text(moeda(r.custo!), style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
+            ],
+          ]),
+          if (nomes.isNotEmpty) ...[
+            const SizedBox(height: 11),
+            Text.rich(
+              TextSpan(children: [
+                for (var i = 0; i < ordenados.length; i++) ...[
+                  if (i > 0) const TextSpan(text: ', '),
+                  TextSpan(
+                      text: ordenados[i], style: casa(ordenados[i]) ? TextStyle(color: AppColors.accentTexto, fontWeight: FontWeight.w600) : null),
                 ],
-              ),
+              ]),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.dim, fontSize: 14, height: 1.35),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Grade de 3 colunas: os itens (encurtados p/ caber) e, se sobrar, o chip
-  /// "+N" como 9º — no máximo 3 linhas.
-  Widget _gradeItens(
-    AppStrings t,
-    List<String> mostrados,
-    int extra,
-    bool temBusca,
-    bool Function(String) casa,
-  ) {
-    final chips = <Widget>[
-      for (final it in mostrados)
-        _ItemChip(
-          texto: temBusca ? it : resumo(it),
-          destaque: casa(it),
-        ),
-      if (extra > 0) _ItemChip(texto: t.maisItens(extra), contador: true),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < chips.length; i += _porLinha) ...[
-          if (i > 0) const SizedBox(height: 6),
-          Row(
-            children: [
-              for (var j = 0; j < _porLinha; j++) ...[
-                if (j > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: i + j < chips.length
-                      ? chips[i + j]
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Chip de item do histórico: ocupa 1/3 da linha e corta com "…" o que não
-/// couber (o texto já vem resumido pela `resumo` fora da busca).
-class _ItemChip extends StatelessWidget {
-  final String texto;
-  final bool destaque; // item que casa com a busca
-  final bool contador; // chip "+N"
-  const _ItemChip(
-      {required this.texto, this.destaque = false, this.contador = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: destaque
-            ? AppColors.accent.withValues(alpha: 0.20)
-            : AppColors.surface2,
-        borderRadius: BorderRadius.circular(7),
-        border: destaque ? Border.all(color: AppColors.accent) : null,
-      ),
-      // O "+N" fica centralizado na caixinha; os itens seguem à esquerda.
-      child: Text(
-        texto,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: contador ? TextAlign.center : null,
-        style: TextStyle(
-          color: destaque
-              ? AppColors.text
-              : (contador ? AppColors.dim2 : AppColors.dim),
-          fontSize: 11.5,
-          fontWeight:
-              destaque || contador ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-    );
-  }
-}
-
-/// Folha para adicionar/editar um item programado (descrição com autocomplete,
-/// km-alvo e frequência).
-class _ItemSheet extends ConsumerStatefulWidget {
-  final ItemProgramado? original;
-  const _ItemSheet({this.original});
-
-  @override
-  ConsumerState<_ItemSheet> createState() => _ItemSheetState();
-}
-
-class _ItemSheetState extends ConsumerState<_ItemSheet> {
-  late final TextEditingController _desc;
-  late final TextEditingController _kmAlvo;
-  late final TextEditingController _intervalo;
-  bool _criarLembrete = true;
-
-  @override
-  void initState() {
-    super.initState();
-    final o = widget.original;
-    _desc = TextEditingController(text: o?.descricao ?? '');
-    _kmAlvo =
-        TextEditingController(text: o?.kmAlvo != null ? n0(o!.kmAlvo!) : '');
-    _intervalo = TextEditingController(
-        text: o?.intervaloKm != null ? '${o!.intervaloKm}' : '');
-    _desc.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _desc.dispose();
-    _kmAlvo.dispose();
-    _intervalo.dispose();
-    super.dispose();
-  }
-
-  void _escolher(ItemSugerido s) {
-    _desc.text = s.nome;
-    _desc.selection =
-        TextSelection.collapsed(offset: _desc.text.length);
-    if (_intervalo.text.trim().isEmpty && s.intervaloKm > 0) {
-      _intervalo.text = '${s.intervaloKm}';
-    }
-    setState(() {});
-  }
-
-  Future<void> _salvar() async {
-    final desc = _desc.text.trim();
-    if (desc.isEmpty) return;
-    final base = widget.original ??
-        ItemProgramado(
-          id: novoId(),
-          veiculoId: ref.read(veiculoSelecionadoProvider)?.id,
-          criadoEm: DateTime.now(),
-          descricao: desc,
-        );
-    final item = base.copyWith(
-      descricao: desc,
-      kmAlvo: parseNumero(_kmAlvo.text),
-      intervaloKm: int.tryParse(_intervalo.text.trim().replaceAll('.', '')),
-      limparKmAlvo: parseNumero(_kmAlvo.text) == null,
-      limparIntervalo: _intervalo.text.trim().isEmpty,
-    );
-    await ref.read(programacaoProvider.notifier).salvar(item);
-    // O lembrete de previsão nasce/atualiza (ou sai) junto com o item.
-    await _sincronizarLembrete(ref, item, criar: _criarLembrete);
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = ref.watch(stringsProvider);
-    final desc = _desc.text.trim();
-    final sug = sugestoesPara(desc).where((s) => s.nome != desc).toList();
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 18, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.original == null ? t.novoItem : t.editarItem,
-                style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _desc,
-              autofocus: widget.original == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                  labelText: t.oQueVerificar,
-                  hintText: t.oQueVerificarHint),
-            ),
-            if (sug.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: sug
-                    .map((s) => ActionChip(
-                          label: Text(s.nome),
-                          onPressed: () => _escolher(s),
-                        ))
-                    .toList(),
-              ),
-            ],
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _intervalo,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                      labelText: t.aCadaKm, hintText: 'ex.: 10000'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: _kmAlvo,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                      labelText: t.fazerNoKm, hintText: 'ex.: 60000'),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            Text(
-              t.ambosOpcionais,
-              style: TextStyle(color: AppColors.dim2, fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            SwitchListTile(
-              value: _criarLembrete,
-              onChanged: (v) => setState(() => _criarLembrete = v),
-              contentPadding: EdgeInsets.zero,
-              activeThumbColor: AppColors.accent,
-              title: Text('Criar lembrete',
-                  style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600)),
-              subtitle: Text('Avisa quando chegar perto',
-                  style: TextStyle(color: AppColors.dim, fontSize: 12.5)),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: _salvar, child: Text(t.salvar))),
           ],
-        ),
+          if (r.local.isNotEmpty) ...[const SizedBox(height: 7), _dado(Icons.place_outlined, r.local)],
+        ]),
       ),
     );
   }

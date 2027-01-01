@@ -61,7 +61,7 @@ class _PonteCardState extends State<PonteCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Deixe o chat lançar e corrigir abastecimentos e calibragens por você. '
+              'Peça no chat: abastecimento, calibragem, revisão, troca programada ou lembrete. '
               'Ele só age quando você puxa a tela inicial para baixo.',
               style: TextStyle(color: AppColors.dim, fontSize: 13.5),
             ),

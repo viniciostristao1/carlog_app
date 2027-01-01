@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 /// Formatação pt-BR centralizada (moeda, litros, km, datas).
@@ -103,6 +104,30 @@ double? parseNumero(String s) {
   }
   return double.tryParse(t);
 }
+
+/// Campo de quilometragem: só dígitos, com o ponto de milhar enquanto digita
+/// ("58250" → "58.250"). Ler com [digitos], nunca com `parseNumero`, que trata o
+/// ponto como decimal.
+class FormatoKm extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue antes, TextEditingValue agora) {
+    var d = agora.text.replaceAll(RegExp(r'\D'), '');
+    if (d.length > 7) d = d.substring(0, 7);
+    // o cursor fica depois do mesmo número de dígitos que a pessoa vê
+    final fim = agora.selection.end < 0 ? agora.text.length : agora.selection.end;
+    var faltam = agora.text.substring(0, fim).replaceAll(RegExp(r'\D'), '').length;
+    final texto = d.isEmpty ? '' : n0(int.parse(d));
+    var pos = 0;
+    while (pos < texto.length && faltam > 0) {
+      if (texto[pos] != '.') faltam--;
+      pos++;
+    }
+    return TextEditingValue(text: texto, selection: TextSelection.collapsed(offset: pos));
+  }
+}
+
+/// "58.250" → 58250; vazio → null.
+int? digitos(String s) => int.tryParse(s.replaceAll(RegExp(r'\D'), ''));
 
 /// "há 3 dias", "hoje", "em 12 dias" — para lembretes e última calibragem.
 String desdeAte(DateTime alvo, {DateTime? agora}) {

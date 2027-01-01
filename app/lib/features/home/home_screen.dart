@@ -17,6 +17,7 @@ import '../config/config_screen.dart';
 import '../custo/custo_screen.dart';
 import '../fipe/fipe_screen.dart';
 import '../lembretes/lembretes_screen.dart';
+import '../revisoes/programar_folha.dart';
 import '../revisoes/revisao_form_screen.dart';
 import '../revisoes/revisoes_screen.dart';
 import '../veiculo/veiculo_form_screen.dart';
@@ -222,7 +223,7 @@ class _FolhaCarros extends ConsumerWidget {
   }
 }
 
-/// "Outro": calibragem, revisão ou lembrete, já no registro.
+/// "Outro": calibragem, revisão, troca programada ou lembrete, já no registro.
 class _FolhaRegistrar extends ConsumerWidget {
   final AppStrings t;
   const _FolhaRegistrar({required this.t});
@@ -249,6 +250,10 @@ class _FolhaRegistrar extends ConsumerWidget {
         op(Icons.tire_repair, t.calibragem, () => abrirRegistroCalibragem(nav.context, ref.read(veiculoSelecionadoProvider))),
         const SizedBox(width: 10),
         op(Icons.build_circle_outlined, t.revisao, () => nav.push(MaterialPageRoute(builder: (_) => const RevisaoFormScreen()))),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        op(Icons.event_repeat, t.programar, () => abrirProgramar(nav.context)),
         const SizedBox(width: 10),
         op(Icons.event_available, t.lembrete, () => abrirLembrete(nav.context)),
       ]),

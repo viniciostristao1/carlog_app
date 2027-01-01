@@ -1,8 +1,9 @@
 /// Ponte chat → CarLog: o Claude deixa comandos numa caixa na VPS; o app os busca
 /// SÓ quando o usuário puxa a Home para baixo (nada roda sozinho), aplica nos
-/// stores de abastecimento e calibragem pelos próprios repositórios (por isso a
-/// nuvem continua sincronizando) e confirma. Sobe também uma foto desses dois
-/// stores, para o chat consultar (decisão do dono, 2026-12-20).
+/// stores pelos próprios repositórios (por isso a nuvem continua sincronizando) e
+/// confirma. Sobe também uma foto dos dados, para o chat consultar. Cobre
+/// abastecimento, calibragem e, desde a v0.55.0, histórico de serviços,
+/// programação e lembretes (decisões do dono, 2026-12-20 e 2027-01-01).
 ///
 /// O endereço e a chave NÃO estão no código (repo público): o dono cola um
 /// "código de conexão" `https://…|chave` em Configurações; fica só no aparelho
@@ -15,10 +16,18 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/revisoes/itens_sugeridos.dart';
 import '../models/abastecimento.dart';
 import '../models/calibragem.dart';
+import '../models/lembrete.dart';
+import '../models/programacao.dart';
+import '../models/revisao.dart';
 import '../models/veiculo.dart';
+import '../util/consumo.dart';
+import 'alertas.dart';
 import 'repositories.dart';
+
+part 'ponte_manutencao.dart';
 
 const _codigoKey = 'ponte_codigo_v1';
 const _aplicadosKey = 'ponte_aplicados_v1';
@@ -32,11 +41,25 @@ class DadosPonte {
     required this.selId,
     required this.abastecimentos,
     required this.calibragens,
-  });
+    List<Revisao>? revisoes,
+    List<ItemProgramado>? programacao,
+    List<Lembrete>? lembretes,
+  })  : revisoes = revisoes ?? [],
+        programacao = programacao ?? [],
+        lembretes = lembretes ?? [];
   final List<Veiculo> veiculos;
   final String? selId;
   final List<Abastecimento> abastecimentos;
   final List<Calibragem> calibragens;
+  final List<Revisao> revisoes;
+  final List<ItemProgramado> programacao;
+  final List<Lembrete> lembretes;
+
+  /// Item sem carro (dado antigo) é do primeiro, como nas telas.
+  List<Abastecimento> abastecimentosDe(String? veiculoId) {
+    final primeiro = veiculos.firstOrNull?.id;
+    return [for (final a in abastecimentos) if ((a.veiculoId ?? primeiro) == (veiculoId ?? primeiro)) a];
+  }
 }
 
 String _norm(String s) => s
@@ -52,12 +75,12 @@ String _norm(String s) => s
 /// Referência curta de um item (o fim do id: a parte aleatória, que difere).
 String refDe(String id) => id.length <= 6 ? id : id.substring(id.length - 6);
 
-DateTime? _data(String s, DateTime hoje) {
+DateTime? _data(String s, DateTime hoje, {bool futura = false}) {
   if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s)) return null;
   final p = s.split('-').map(int.parse).toList();
   final d = DateTime(p[0], p[1], p[2], 12);
   if (d.year != p[0] || d.month != p[1] || d.day != p[2]) return null;
-  if (d.isAfter(hoje.add(const Duration(days: 1)))) return null;
+  if (d.isAfter(hoje.add(Duration(days: futura ? 3660 : 1)))) return null;
   return d;
 }
 
@@ -122,6 +145,24 @@ Resultado aplicarComandoCarlog(DadosPonte d, Map<String, dynamic> cmd, {DateTime
         return _calibEdit(d, cmd, agora);
       case 'calib_del':
         return _calibDel(d, cmd);
+      case 'serv_add':
+        return _servAdd(d, cmd, agora);
+      case 'serv_edit':
+        return _servEdit(d, cmd, agora);
+      case 'serv_del':
+        return _servDel(d, cmd);
+      case 'prog_add':
+        return _progAdd(d, cmd, agora);
+      case 'prog_edit':
+        return _progEdit(d, cmd);
+      case 'prog_del':
+        return _progDel(d, cmd);
+      case 'lemb_add':
+        return _lembAdd(d, cmd, agora);
+      case 'lemb_edit':
+        return _lembEdit(d, cmd, agora);
+      case 'lemb_del':
+        return _lembDel(d, cmd);
     }
   } catch (e) {
     return (ok: false, msg: 'não consegui aplicar: $e');
@@ -386,7 +427,8 @@ Future<Map<String, dynamic>> _http(String metodo, ({String url, String token}) c
   }
 }
 
-/// Foto para o chat consultar: carros, abastecimentos e calibragens.
+/// Foto para o chat consultar. O texto lido da nota (`textoBruto`) fica de fora:
+/// pode trazer nome, CPF e endereço.
 Map<String, dynamic> fotoParaChat(DadosPonte d) => {
       'veiculos': [
         for (final v in d.veiculos)
@@ -408,6 +450,21 @@ Map<String, dynamic> fotoParaChat(DadosPonte d) => {
       ],
       'calibragens': [
         for (final c in d.calibragens) {...c.toJson(), 'ref': refDe(c.id)},
+      ],
+      'revisoes': [
+        for (final r in d.revisoes) {...r.toJson()..remove('textoBruto'), 'ref': refDe(r.id)},
+      ],
+      'programacao': [
+        for (final p in d.programacao)
+          {
+            ...p.toJson(),
+            'ref': refDe(p.id),
+            'kmAtual': ultimoOdometro(d.abastecimentosDe(p.veiculoId)),
+            'avisa': d.lembretes.any((l) => l.programacaoId == p.id),
+          },
+      ],
+      'lembretes': [
+        for (final l in d.lembretes) {...l.toJson(), 'ref': refDe(l.id)},
       ],
     };
 
@@ -441,11 +498,17 @@ Future<String?> sincronizarPonte(WidgetRef ref) async {
     final selId = await ref.read(veiculoSelIdProvider.future);
     final abOrig = await ref.read(abastecimentosProvider.future);
     final calOrig = await ref.read(calibragemProvider.future);
+    final revOrig = await ref.read(revisoesProvider.future);
+    final progOrig = await ref.read(programacaoProvider.future);
+    final lembOrig = await ref.read(lembretesProvider.future);
     final dados = DadosPonte(
       veiculos: veiculos,
       selId: selId,
       abastecimentos: List.of(abOrig),
       calibragens: List.of(calOrig),
+      revisoes: List.of(revOrig),
+      programacao: List.of(progOrig),
+      lembretes: List.of(lembOrig),
     );
     final r = await _http('GET', cx, '/pendentes');
     final cmds = (r['cmds'] as List? ?? const []).cast<Map<String, dynamic>>();
@@ -469,6 +532,12 @@ Future<String?> sincronizarPonte(WidgetRef ref) async {
           ref.read(abastecimentosProvider.notifier).salvar, ref.read(abastecimentosProvider.notifier).remover);
       await _gravarDiff<Calibragem>(calOrig, dados.calibragens, (a) => a.id, (a) => a.toJson(),
           ref.read(calibragemProvider.notifier).salvar, ref.read(calibragemProvider.notifier).remover);
+      await _gravarDiff<Revisao>(revOrig, dados.revisoes, (a) => a.id, (a) => a.toJson(),
+          ref.read(revisoesProvider.notifier).salvar, ref.read(revisoesProvider.notifier).remover);
+      await _gravarDiff<ItemProgramado>(progOrig, dados.programacao, (a) => a.id, (a) => a.toJson(),
+          ref.read(programacaoProvider.notifier).salvar, ref.read(programacaoProvider.notifier).remover);
+      await _gravarDiff<Lembrete>(lembOrig, dados.lembretes, (a) => a.id, (a) => a.toJson(),
+          ref.read(lembretesProvider.notifier).salvar, ref.read(lembretesProvider.notifier).remover);
       await p.setStringList(_aplicadosKey, aplicados.length > 300 ? aplicados.sublist(aplicados.length - 300) : aplicados);
       await _http('POST', cx, '/feito', {'resultados': resultados});
     }

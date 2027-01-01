@@ -10,10 +10,24 @@ extrato (consulta.py ultimos) ou o id inteiro. Campo vazio ("odometro=") apaga o
   carlog.py calib add CARRO DATA [dianteira=N] [traseira=N] [obs=T]
   carlog.py calib edit ID campo=valor ...   (campos: data dianteira traseira obs)
   carlog.py calib del ID
+  carlog.py serv add CARRO DATA itens="PEÇA; PEÇA@PREÇO" [odometro=N] [custo=N] [oficina=T] [tipo=revisao|reparo] [titulo=T] [obs=T]
+     (histórico: o que já foi feito; tipo=revisao, o padrão, conta para a próxima revisão)
+  carlog.py serv edit ID campo=valor ...    (itens= troca a lista inteira)
+  carlog.py serv del ID
+  carlog.py prog add CARRO peca=T [km=N | daqui=N] [cada=N] [avisar=sim|nao]
+     (programar: km = odômetro em que vence; daqui = km a partir do atual; cada = frequência em km)
+  carlog.py prog edit ID campo=valor ...    (campos: peca km daqui cada avisar feito)
+  carlog.py prog del ID
+  carlog.py lemb add CARRO TIPO DATA [hora=HH:MM] [valor=N] [repete=nao|mensal|anual] [titulo=T] [obs=T]
+     (TIPO: ipva seguro licenciamento multa revisao pedagio estacionamento outro; outro exige titulo)
+  carlog.py lemb edit ID campo=valor ...    (campos: tipo data hora valor repete titulo obs pago; pago=sim = "já paguei")
+  carlog.py lemb del ID
+     (serv, prog e lemb: só com o app v0.55.0 ou mais novo)
   carlog.py list | resultados
   carlog.py codigo     (imprime o código de conexão que o dono cola no app: SEGREDO, só se ele pedir)"""
 import fcntl, json, os, shutil, sys, time, uuid
 E = os.environ.get('PONTE_ESTADO', '/var/lib/carlog-ponte/estado.json')
+X = os.environ.get('PONTE_EXTRATO', '/var/lib/carlog-ponte/extrato.json')
 
 
 def trava(fn):
@@ -30,14 +44,15 @@ def trava(fn):
         return r
 
 
-NUM = {'odometro', 'litros', 'preco', 'total', 'dianteira', 'traseira'}
-BOOL = {'cheio', 'ignorado'}
+KM = {'odometro', 'km', 'daqui', 'cada'}  # 12.345 é doze mil
+NUM = KM | {'litros', 'preco', 'total', 'dianteira', 'traseira', 'custo', 'valor'}
+BOOL = {'cheio', 'ignorado', 'avisar', 'feito', 'pago'}
 ALIAS = {'comb': 'combustivel'}
 
 
 def valor(k, v):
     if v == '': return ''
-    if k == 'odometro' and __import__('re').fullmatch(r'\d{1,3}(\.\d{3})+', v): return float(v.replace('.', ''))  # 12.345 km
+    if k in KM and __import__('re').fullmatch(r'\d{1,3}(\.\d{3})+', v): return float(v.replace('.', ''))  # 12.345 km
     if k in NUM: return float(v.replace('.', '').replace(',', '.')) if ',' in v else float(v)
     if k in BOOL: return v.lower() in ('sim', 's', 'true', '1') if v.lower() in ('sim', 's', 'true', '1', 'nao', 'não', 'n', 'false', '0') else sys.exit(f'{k}: sim ou nao')
     return v
@@ -61,14 +76,29 @@ if a[0] == 'codigo':
 if a[0] in ('list', 'resultados'):
     est = trava(lambda e: json.loads(json.dumps(e)))
     print(json.dumps(est['cmds' if a[0] == 'list' else 'resultados'], ensure_ascii=False, indent=1)); sys.exit()
-if len(a) < 3 or a[0] not in ('abast', 'calib') or a[1] not in ('add', 'edit', 'del'): sys.exit(__doc__)
+CAMPOS = {
+    'abast': {'data', 'odometro', 'litros', 'preco', 'total', 'cheio', 'posto', 'combustivel', 'obs', 'ignorado'},
+    'calib': {'data', 'dianteira', 'traseira', 'obs'},
+    'serv': {'data', 'odometro', 'titulo', 'itens', 'custo', 'oficina', 'obs', 'tipo'},
+    'prog': {'peca', 'km', 'daqui', 'cada', 'avisar', 'feito'},
+    'lemb': {'tipo', 'data', 'hora', 'titulo', 'valor', 'repete', 'obs', 'pago'},
+}
+FIXOS = {'abast': ['data'], 'calib': ['data'], 'serv': ['data'], 'prog': [], 'lemb': ['tipo', 'data']}  # depois do CARRO, no add
+if len(a) < 3 or a[0] not in CAMPOS or a[1] not in ('add', 'edit', 'del'): sys.exit(__doc__)
 tipo, acao = a[0], a[1]
-campos = ({'data', 'odometro', 'litros', 'preco', 'total', 'cheio', 'posto', 'combustivel', 'obs', 'ignorado'}
-          if tipo == 'abast' else {'data', 'dianteira', 'traseira', 'obs'})
+campos = CAMPOS[tipo]
+if tipo in ('serv', 'prog', 'lemb'):  # app antigo consumiria o comando respondendo "comando desconhecido"
+    try: novo_app = 'lembretes' in json.load(open(X))
+    except Exception: novo_app = False
+    if not novo_app: sys.exit('nada foi posto na caixa: a última foto é de um app anterior à v0.55.0. Peça ao dono para atualizar o CarLog e puxar a tela inicial para baixo uma vez')
 op = f'{tipo}_{acao}'
 if acao == 'add':
-    if len(a) < 4: sys.exit('faltou CARRO e DATA')
-    cmd = {'op': op, 'veiculo': '' if a[2] == '-' else a[2], 'data': a[3], **kv(a[4:], campos - {'data'})}
+    fixos = FIXOS[tipo]
+    resto = a[3 + len(fixos):]
+    if len(a) < 3 + len(fixos) or any('=' in x for x in a[2:3 + len(fixos)]): sys.exit('faltou ' + ', '.join(['CARRO'] + [f.upper() for f in fixos]))
+    cmd = {'op': op, 'veiculo': '' if a[2] == '-' else a[2], **dict(zip(fixos, a[3:])), **kv(resto, campos - set(fixos))}
+    if tipo == 'serv' and not (cmd.get('itens') or cmd.get('titulo')): sys.exit('faltou itens= (ou titulo=)')
+    if tipo == 'prog' and not cmd.get('peca'): sys.exit('faltou peca=')
 elif acao == 'edit':
     novo = kv(a[3:], campos)
     if not novo: sys.exit('faltou campo=valor')

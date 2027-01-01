@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/abastecimento.dart';
 import '../models/lembrete.dart';
+import '../models/programacao.dart';
+import '../util/consumo.dart';
 import '../util/format.dart';
+import '../util/ids.dart';
 import 'repositories.dart';
 
 /// O lembrete venceu? Data+hora efetiva já passou e não está pago.
@@ -46,4 +50,25 @@ Lembrete lembreteResolvido(Lembrete l) {
 DateTime _maisMeses(DateTime d, int n) {
   final ultimo = DateTime(d.year, d.month + n + 1, 0).day;
   return DateTime(d.year, d.month + n, d.day > ultimo ? ultimo : d.day, d.hour, d.minute);
+}
+
+/// O lembrete de previsão que um item da Programar deve ter: novo, [atual] com
+/// data/título em dia, ou null (aviso desligado, ou item sem km nem frequência).
+/// O vínculo é pelo `programacaoId`; lembrete manual nunca passa por aqui.
+Lembrete? lembreteDoItem(ItemProgramado item, Lembrete? atual, List<Abastecimento> abastecimentos, int mesesFallback, {required bool avisar}) {
+  if (!avisar || (item.kmAlvo == null && item.intervaloKm == null)) return null;
+  final venc = previsaoLembreteProgramado(item, abastecimentos, mesesFallback);
+  if (atual == null) {
+    return Lembrete(
+      id: novoId(),
+      veiculoId: item.veiculoId,
+      tipo: TipoLembrete.revisao,
+      titulo: item.descricao,
+      vencimento: venc,
+      pago: item.feito,
+      programacaoId: item.id,
+    );
+  }
+  // Alvo novo = nova ocorrência: volta a avisar (desmarca o "pago").
+  return atual.copyWith(titulo: item.descricao, vencimento: venc, pago: item.feito || (atual.vencimento == venc && atual.pago));
 }

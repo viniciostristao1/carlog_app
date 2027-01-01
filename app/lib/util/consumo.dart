@@ -475,6 +475,25 @@ ProgressoRevisao progressoRevisao(
   );
 }
 
+// ──────────────────── Item da Programar ────────────────────
+
+/// Quanto do caminho até o km-alvo já foi rodado (0 a 1), para a barra. Começa
+/// um intervalo antes do alvo ou, sem intervalo, no km de quando o item foi
+/// criado. `null` = falta o alvo ou o km atual.
+double? progressoProgramado(ItemProgramado item, List<Abastecimento> abastecimentos) {
+  final alvo = item.kmAlvo, odo = ultimoOdometro(abastecimentos);
+  if (alvo == null || odo == null) return null;
+  if (odo >= alvo) return 1;
+  final double base;
+  if ((item.intervaloKm ?? 0) > 0) {
+    base = alvo - item.intervaloKm!;
+  } else {
+    final antes = abastecimentos.where((a) => !a.data.isAfter(item.criadoEm)).toList();
+    base = ultimoOdometro(antes) ?? odo;
+  }
+  return base >= alvo ? 0 : ((odo - base) / (alvo - base)).clamp(0.0, 1.0);
+}
+
 // ──────────────────── Lembrete do item da Programar ────────────────────
 
 /// Data prevista do lembrete de um item da Programar: pelo **km-alvo** do item

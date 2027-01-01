@@ -1,3 +1,4 @@
+import '../features/revisoes/itens_sugeridos.dart';
 import '../models/lembrete.dart';
 import '../models/media_manual.dart';
 import '../models/veiculo.dart';
@@ -310,17 +311,12 @@ class AppStrings {
   String get novaRevisao => _s('Nova revisão', 'New service', 'Nueva revisión');
   String get revisao => _s('Revisão', 'Service', 'Revisión');
   String get reparo => _s('Reparo', 'Repair', 'Reparación');
-  String get contaParaProxima => _s(
-    'Marcar como revisão — conta para a próxima',
-    'Mark as service — counts toward the next one',
-    'Marcar como revisión — cuenta para la próxima',
-  );
   String get nadaProgramado =>
       _s('Nada programado ainda', 'Nothing planned yet', 'Nada programado aún');
   String get nadaProgramadoSub => _s(
-    'Toque em "Adicionar" para anotar o que verificar/trocar. Dá para definir o km e a frequência (ex.: óleo a cada 10.000 km).',
-    'Tap "Add" to note what to check/replace. You can set the km and how often (e.g. oil every 10,000 km).',
-    'Toca "Agregar" para anotar qué revisar/cambiar. Puedes fijar el km y la frecuencia (ej.: aceite cada 10.000 km).',
+    'Toque em Adicionar e escolha o ícone da peça.',
+    'Tap Add and pick the part icon.',
+    'Toca Agregar y elige el ícono de la pieza.',
   );
   String get semRevisoes => _s(
     'Sem revisões registradas',
@@ -353,31 +349,9 @@ class AppStrings {
   String get previsao => _s('Previsão', 'Forecast', 'Previsión');
   String get estavaPrevista =>
       _s('estava prevista', 'was expected', 'estaba prevista');
-  String get mediaUlt12 => _s(
-    'Média nos últimos 12 meses',
-    'Average over the last 12 months',
-    'Media en los últimos 12 meses',
-  );
   String porMes(String v) => _s('$v/mês', '$v/mo', '$v/mes');
-  String get novoItem => _s('Novo item', 'New item', 'Nuevo ítem');
   String get editarItem => _s('Editar item', 'Edit item', 'Editar ítem');
-  String get oQueVerificar => _s(
-    'O que verificar/trocar',
-    'What to check/replace',
-    'Qué revisar/cambiar',
-  );
-  String get oQueVerificarHint => _s(
-    'Ex.: óleo, filtro de ar, velas…',
-    'e.g. oil, air filter, spark plugs…',
-    'Ej.: aceite, filtro de aire, bujías…',
-  );
   String get aCadaKm => _s('A cada (km)', 'Every (km)', 'Cada (km)');
-  String get fazerNoKm => _s('Fazer no km', 'Do at km', 'Hacer al km');
-  String get ambosOpcionais => _s(
-    'Ambos opcionais. Com o km, o app mostra quanto falta e a data provável (pelo seu ritmo de rodagem).',
-    'Both optional. With the km, the app shows how much is left and the likely date (from your driving pace).',
-    'Ambos opcionales. Con el km, la app muestra cuánto falta y la fecha probable (según tu ritmo).',
-  );
   String feitoReagendado(String km) => _s(
     'Feito! Reagendado para $km.',
     'Done! Rescheduled to $km.',
@@ -393,9 +367,6 @@ class AppStrings {
     'Ej.: Revisión de los 40 mil',
   );
   String get titulo => _s('Título', 'Title', 'Título');
-  String get odometroKm =>
-      _s('Odômetro (km)', 'Odometer (km)', 'Odómetro (km)');
-  String get custoRs => _s('Custo (R\$)', 'Cost', 'Costo');
   String get oficinaConcessionaria => _s(
     'Oficina / concessionária',
     'Shop / dealership',
@@ -406,19 +377,8 @@ class AppStrings {
     "e.g. Joe's Auto Center",
     'Ej.: Auto Center de Juan',
   );
-  String get pecasServicos => _s(
-    'Peças / serviços trocados',
-    'Parts / services replaced',
-    'Piezas / servicios cambiados',
-  );
-  String get pecaHint => _s(
-    'Ex.: Óleo, filtro de ar, pastilha…',
-    'e.g. Oil, air filter, brake pad…',
-    'Ej.: Aceite, filtro de aire, pastilla…',
-  );
   String get textoOrcamento =>
       _s('Texto do orçamento', 'Quote text', 'Texto del presupuesto');
-  String get lerFoto => _s('Ler foto', 'Read photo', 'Leer foto');
   String get lendo => _s('Lendo…', 'Reading…', 'Leyendo…');
   String get coleOrcamento => _s(
     'Cole aqui o texto do orçamento — fica buscável pela lupa.',
@@ -438,12 +398,6 @@ class AppStrings {
     'Anotações sobre esta revisão…',
     'Notes about this service…',
     'Notas sobre esta revisión…',
-  );
-  String maisItens(int n) => _s('+$n', '+$n', '+$n');
-  String get deTituloOuItem => _s(
-    'Dê um título ou adicione ao menos um item.',
-    'Give a title or add at least one item.',
-    'Pon un título o agrega al menos un ítem.',
   );
   String get naoLeuImagem => _s(
     'Não foi possível ler a imagem.',
@@ -794,6 +748,65 @@ class AppStrings {
   String get registrarRevisao => _s('Registrar', 'Log it', 'Registrar');
   String get verRevisoes => _s('Ver revisões', 'See services', 'Ver revisiones');
   String maisLembretes(int n) => _s('Ver mais $n', 'See $n more', 'Ver $n más');
+  // Revisões com ícones (Programar e Histórico)
+  /// Nome curto de um botão da grade; [nome] é o texto salvo (sempre em pt).
+  String nomeAtalho(String nome) => switch (nome) {
+        'Óleo do motor' => _s('Óleo', 'Oil', 'Aceite'),
+        'Filtro de óleo' => _s('Filtro óleo', 'Oil filter', 'Filtro aceite'),
+        'Filtro de ar' => _s('Filtro ar', 'Air filter', 'Filtro aire'),
+        'Pastilhas de freio' => _s('Freio', 'Brakes', 'Frenos'),
+        'Pneus' => _s('Pneus', 'Tires', 'Neumáticos'),
+        'Alinhamento e balanceamento' => _s('Alinhar', 'Alignment', 'Alinear'),
+        'Bateria' => _s('Bateria', 'Battery', 'Batería'),
+        'Velas de ignição' => _s('Velas', 'Spark plugs', 'Bujías'),
+        'Correia dentada' => _s('Correia', 'Timing belt', 'Correa'),
+        'Aditivo do radiador (arrefecimento)' => _s('Radiador', 'Coolant', 'Radiador'),
+        'Palhetas do limpador' => _s('Palhetas', 'Wipers', 'Plumillas'),
+        _ => nome,
+      };
+  String nomeArea(Area a) => switch (a) {
+        Area.oleo => _s('Óleo', 'Oil', 'Aceite'),
+        Area.filtro => _s('Filtros', 'Filters', 'Filtros'),
+        Area.freio => _s('Freio', 'Brakes', 'Frenos'),
+        Area.pneu => _s('Pneus', 'Tires', 'Neumáticos'),
+        Area.alinhamento => _s('Alinhar', 'Alignment', 'Alinear'),
+        Area.bateria => _s('Bateria', 'Battery', 'Batería'),
+        Area.vela => _s('Velas', 'Spark plugs', 'Bujías'),
+        Area.correia => _s('Correia', 'Belts', 'Correa'),
+        Area.radiador => _s('Radiador', 'Coolant', 'Radiador'),
+        Area.palheta => _s('Palhetas', 'Wipers', 'Plumillas'),
+        Area.luz => _s('Luzes', 'Lights', 'Luces'),
+        Area.suspensao => _s('Suspensão', 'Suspension', 'Suspensión'),
+        Area.cambio => _s('Câmbio', 'Gearbox', 'Caja'),
+        Area.ar => _s('Ar', 'A/C', 'Aire'),
+        Area.outro => _s('Outros', 'Other', 'Otros'),
+      };
+  String get oQueFoiFeito => _s('O que foi feito?', 'What was done?', '¿Qué se hizo?');
+  String get oQueProgramar => _s('O que programar?', 'What to plan?', '¿Qué programar?');
+  String get outroItem => _s('Outro', 'Other', 'Otro');
+  String get buscarOuEscrever => _s('Busque ou escreva', 'Search or type', 'Busca o escribe');
+  String usarTexto(String s) => _s('Usar "$s"', 'Use "$s"', 'Usar "$s"');
+  String get fotografarNota => _s('Fotografar a nota', 'Scan the invoice', 'Fotografiar la factura');
+  String get preencheSozinho => _s('Peças, valor, km e data', 'Parts, price, km and date', 'Piezas, valor, km y fecha');
+  String get contaProxima => _s('Conta para a próxima revisão', 'Counts toward the next service', 'Cuenta para la próxima revisión');
+  String get soHistorico => _s('Fica só no histórico', 'Stays in history only', 'Queda solo en el historial');
+  String get repetirUltima => _s('Igual à última', 'Same as last', 'Igual a la última');
+  String somarPecas(String v) => _s('Somar peças: $v', 'Sum parts: $v', 'Sumar piezas: $v');
+  String get quando => _s('Quando?', 'When?', '¿Cuándo?');
+  String get onde => _s('Onde?', 'Where?', '¿Dónde?');
+  String get outraOficina => _s('Outra', 'Other', 'Otro');
+  String get outraData => _s('Outro dia', 'Other day', 'Otro día');
+  String get escolhaUmaPeca => _s('Escolha o que foi feito.', 'Pick what was done.', 'Elige qué se hizo.');
+  String daquiA(String km) => _s('+ $km', '+ $km', '+ $km');
+  String get avisar => _s('Me avisar', 'Remind me', 'Avisarme');
+  String get repetir => _s('Repetir', 'Repeat', 'Repetir');
+  String get semKmAlvo => _s('Sem km', 'No km', 'Sin km');
+  String passouKm(String km) => _s('passou $km', '$km over', 'pasó $km');
+  String get porNoHistorico => _s('Pôr no histórico', 'Add to history', 'Al historial');
+  String repetirAos(String km) => _s('De novo aos $km', 'Again at $km', 'De nuevo a los $km');
+  String programadoAos(String km) => _s('Programado para $km.', 'Planned for $km.', 'Programado para $km.');
+  String ultimaVez(String quando) => _s('Última vez: $quando', 'Last time: $quando', 'Última vez: $quando');
+  String rodouDepois(String km) => _s('$km rodados depois', '$km driven since', '$km recorridos desde');
   // Desfazer
   String get desfazer => _s('Desfazer', 'Undo', 'Deshacer');
   String get apagado => _s('Apagado.', 'Deleted.', 'Eliminado.');

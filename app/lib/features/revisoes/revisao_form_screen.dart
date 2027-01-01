@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -14,11 +13,14 @@ import '../../util/format.dart';
 import '../../util/ids.dart';
 import '../../util/messenger.dart';
 import '../../widgets/campo_sugestoes.dart';
+import '../../widgets/pecas.dart';
+import 'grade_pecas.dart';
 import 'itens_sugeridos.dart';
 
 class RevisaoFormScreen extends ConsumerStatefulWidget {
   final Revisao? original;
-  const RevisaoFormScreen({super.key, this.original});
+  final List<String> itensIniciais; // vindo de um item feito na Programar
+  const RevisaoFormScreen({super.key, this.original, this.itensIniciais = const []});
 
   @override
   ConsumerState<RevisaoFormScreen> createState() => _RevisaoFormScreenState();
@@ -31,37 +33,27 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
   late final TextEditingController _local;
   late final TextEditingController _texto;
   late final TextEditingController _observacao;
-  final _itemCtrl = TextEditingController();
-  final _precoItem = TextEditingController();
   late DateTime _data;
   late List<String> _itens;
   late bool _ehRevisao;
   bool _ocrLoading = false;
-  bool _ocultarSugestaoOdo = false;
-  bool _ocultarRepetir = false;
-  bool _mostrarDesfazerOdo = false;
-  String? _backupOdo;
-  List<String> _ultimosAutoItens = [];
-  String? _backupLocal;
 
   @override
   void initState() {
     super.initState();
     final o = widget.original;
     _titulo = TextEditingController(text: o?.titulo ?? '');
-    // Dígitos puros (campo digitsOnly): n0 poria "166.710", que parseNumero
-    // leria como 166,71 ao re-salvar.
-    _odometro = TextEditingController(
-        text: o?.odometro != null ? o!.odometro!.toStringAsFixed(0) : '');
+    _odometro = TextEditingController(text: o?.odometro != null ? n0(o!.odometro!) : '');
     _custo = TextEditingController(text: o?.custo != null ? n2(o!.custo!) : '');
     _local = TextEditingController(text: o?.local ?? '');
     _texto = TextEditingController(text: o?.textoBruto ?? '');
     _observacao = TextEditingController(text: o?.observacao ?? '');
     _data = o?.data ?? DateTime.now();
-    _itens = [...(o?.itens ?? const [])];
+    _itens = [...(o?.itens ?? widget.itensIniciais)];
     _ehRevisao = o?.ehRevisao ?? true;
-    _itemCtrl.addListener(() => setState(() {}));
-    _texto.addListener(() => setState(() {})); // mostra/oculta o botão "Limpar"
+    for (final c in [_odometro, _custo]) {
+      c.addListener(() => setState(() {}));
+    }
   }
 
   /// Oficinas já usadas, mais recentes primeiro (sugestão ao preencher).
@@ -76,77 +68,29 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
     return vistos;
   }
 
-  /// Sugestões de peças/serviços: catálogo comum + o que o usuário já registrou,
-  /// filtradas pelo que está digitado e sem repetir o que já foi adicionado.
-  List<String> _sugestoesItens() {
-    final termo = semAcento(_itemCtrl.text.trim());
-    final usados =
-        (ref.read(revisoesDoVeiculoProvider)).expand((r) => r.itens);
-    final nomes = <String>{...itensSugeridos.map((s) => s.nome), ...usados};
-    final out = <String>[];
-    for (final n in nomes) {
-      if (n.trim().isEmpty || _itens.contains(n)) continue;
-      if (termo.isNotEmpty && !semAcento(n).contains(termo)) continue;
-      out.add(n);
-      if (out.length >= 6) break;
-    }
-    return out;
-  }
-
-  Revisao? _ultimaRevisao() {
-    if (_ocultarRepetir) return null;
+  /// O serviço mais recente com peças, para o "Igual à última".
+  Revisao? _ultima() {
     if (widget.original != null) return null;
-    final lista = ref.watch(revisoesDoVeiculoProvider);
-    if (lista.isEmpty) return null;
-    final ord = [...lista]..sort((a, b) => b.data.compareTo(a.data));
-    return ord.first;
+    final l = ref.watch(revisoesDoVeiculoProvider).where((r) => r.itens.isNotEmpty).toList()..sort((a, b) => b.data.compareTo(a.data));
+    return l.firstOrNull;
   }
 
-  void _aplicarSugestaoOdo(int v) {
-    setState(() {
-      _backupOdo = _odometro.text;
-      _mostrarDesfazerOdo = true;
-      _ocultarSugestaoOdo = true;
-      _odometro.text = v.toString();
-    });
-  }
+  void _repetir(Revisao u) => setState(() {
+        // sem os preços: são os da outra vez
+        for (final it in u.itens) {
+          final nome = separaPreco(it).$1;
+          if (_indice(nome) < 0) _itens.add(nome);
+        }
+        if (_local.text.trim().isEmpty) _local.text = u.local;
+      });
 
-  void _desfazerSugestaoOdo() {
-    setState(() {
-      _odometro.text = _backupOdo ?? '';
-      _mostrarDesfazerOdo = false;
-      _ocultarSugestaoOdo = false;
-    });
-  }
+  int _indice(String nome) => _itens.indexWhere((it) => semAcento(separaPreco(it).$1) == semAcento(nome));
 
-  void _aplicarRepetir(Revisao u) {
-    setState(() {
-      _backupLocal = _local.text;
-      final added = u.itens.where((e) => !_itens.contains(e)).toList();
-      _ultimosAutoItens = added;
-      _itens.addAll(added);
-      if (u.local.trim().isNotEmpty && _local.text.trim().isEmpty) {
-        _local.text = u.local;
-      } else if (added.isEmpty) {
-        _ultimosAutoItens = [];
-      }
-      _ocultarRepetir = true;
-    });
-  }
-
-  void _desfazerAutoItens() {
-    setState(() {
-      for (final it in _ultimosAutoItens) {
-        _itens.remove(it);
-      }
-      if (_backupLocal != null) {
-        _local.text = _backupLocal!;
-        _backupLocal = null;
-      }
-      _ultimosAutoItens = [];
-      _ocultarRepetir = false;
-    });
-  }
+  /// Toque num botão da grade: põe ou tira a peça.
+  void _alternar(String nome) => setState(() {
+        final i = _indice(nome);
+        i < 0 ? _itens.add(nome) : _itens.removeAt(i);
+      });
 
   @override
   void dispose() {
@@ -157,43 +101,17 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
       _local,
       _texto,
       _observacao,
-      _itemCtrl,
-      _precoItem
     ]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  // Um item guarda nome + preço opcional num único texto: "Nome — R$ 00,00".
-  static const _sepPreco = ' — R\$ ';
-
-  (String, double?) _separaPreco(String item) {
-    final i = item.lastIndexOf(_sepPreco);
-    if (i < 0) return (item, null);
-    final preco = parseNumero(item.substring(i + _sepPreco.length));
-    if (preco == null) return (item, null);
-    return (item.substring(0, i), preco);
-  }
-
-  String _juntaPreco(String nome, double? preco) =>
-      preco != null ? '$nome$_sepPreco${n2(preco)}' : nome;
-
-  void _addItem() {
-    final nome = _itemCtrl.text.trim();
-    if (nome.isEmpty) return;
-    setState(() {
-      _itens.add(_juntaPreco(nome, parseNumero(_precoItem.text)));
-      _itemCtrl.clear();
-      _precoItem.clear();
-    });
-  }
-
   /// Toca num item já incluído para editar nome e/ou preço (também serve para
   /// pôr preço num item sugerido, que entra sem valor).
   Future<void> _editarItem(int i) async {
     final t = ref.read(stringsProvider);
-    final (nome0, preco0) = _separaPreco(_itens[i]);
+    final (nome0, preco0) = separaPreco(_itens[i]);
     final nomeCtrl = TextEditingController(text: nome0);
     final precoCtrl =
         TextEditingController(text: preco0 != null ? n2(preco0) : '');
@@ -235,7 +153,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
       final nome = nomeCtrl.text.trim();
       if (nome.isNotEmpty) {
         setState(() =>
-            _itens[i] = _juntaPreco(nome, parseNumero(precoCtrl.text)));
+            _itens[i] = juntaPreco(nome, parseNumero(precoCtrl.text)));
       }
     }
     nomeCtrl.dispose();
@@ -334,10 +252,8 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
         _custo.text = n2(ocr.total!);
       }
       // Quilometragem detectada → campo de odômetro (se ainda vazio) — item 4.
-      // Dígitos puros: o campo é digitsOnly e parseNumero leria "166.710" como
-      // decimal (166,71). "166710" salva certo.
       if (ocr.km != null && _odometro.text.trim().isEmpty) {
-        _odometro.text = ocr.km!.toString();
+        _odometro.text = n0(ocr.km!);
       }
       // Data do serviço lida no documento → campo de data. Só quando ainda está
       // em HOJE (lançamento novo): edição de revisão antiga preserva a data.
@@ -363,7 +279,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
   Future<void> _salvar() async {
     if (_titulo.text.trim().isEmpty && _itens.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ref.read(stringsProvider).deTituloOuItem)));
+          content: Text(ref.read(stringsProvider).escolhaUmaPeca)));
       return;
     }
     final r = Revisao(
@@ -371,7 +287,7 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
       veiculoId:
           widget.original?.veiculoId ?? ref.read(veiculoSelecionadoProvider)?.id,
       data: _data,
-      odometro: parseNumero(_odometro.text),
+      odometro: digitos(_odometro.text)?.toDouble(),
       titulo: _titulo.text.trim(),
       itens: _itens,
       custo: parseNumero(_custo.text),
@@ -384,353 +300,194 @@ class _RevisaoFormScreenState extends ConsumerState<RevisaoFormScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  int? _sugestaoOdo() {
-    if (_ocultarSugestaoOdo) return null;
-    if (_odometro.text.trim().isNotEmpty) return null;
-    if (widget.original?.odometro != null) return null;
-    final ab = ref.watch(abastecimentosDoVeiculoProvider);
-    final revs = ref.watch(revisoesDoVeiculoProvider);
-    return sugestaoOdometro(ab, revs);
+  Future<void> _abrirMais() async {
+    final t = ref.read(stringsProvider);
+    Widget campo(TextEditingController c, String nome, String dica, {int linhas = 1}) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+            controller: c,
+            minLines: 1,
+            maxLines: linhas,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: nome, hintText: dica),
+          ),
+        );
+    await abrirFolha(
+      context,
+      Builder(
+        builder: (c) => Folha(titulo: t.maisOpcoes, filhos: [
+          campo(_titulo, t.titulo, t.tituloRevisaoHint),
+          campo(_observacao, t.observacoes, t.observacoesHint, linhas: 4),
+          campo(_texto, t.textoOrcamento, t.coleOrcamento, linhas: 5),
+          FilledButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.pronto)),
+        ]),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _abrirOficina() async {
+    final t = ref.read(stringsProvider);
+    await abrirFolha(
+      context,
+      Builder(
+        builder: (c) => Folha(titulo: t.onde, filhos: [
+          CampoSugestoes(controller: _local, label: t.oficinaConcessionaria, hint: t.oficinaHint, sugestoes: _oficinasAnteriores()),
+          FilledButton(onPressed: () => Navigator.of(c).pop(), child: Text(t.pronto)),
+        ]),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(stringsProvider);
-    final sugOdo = _sugestaoOdo();
+    final ultima = _itens.isEmpty ? _ultima() : null;
+    final sugKm = widget.original == null && _odometro.text.isEmpty
+        ? sugestaoOdometro(ref.watch(abastecimentosDoVeiculoProvider), ref.watch(revisoesDoVeiculoProvider))
+        : null;
+    final soma = _itens.fold<double>(0, (s, it) => s + (separaPreco(it).$2 ?? 0));
+    final temMais = [_titulo, _observacao, _texto].any((c) => c.text.trim().isNotEmpty);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_ehRevisao ? t.revisao : t.reparo),
         actions: [
-          _marcadorRevisao(t),
           if (widget.original != null)
-            IconButton(
-              tooltip: t.excluir,
-              icon: Icon(Icons.delete_outline, color: AppColors.danger),
-              onPressed: _excluir,
-            ),
+            IconButton(tooltip: t.excluir, icon: Icon(Icons.delete_outline, color: AppColors.danger), onPressed: _excluir),
+          const SizedBox(width: 8),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 14 + MediaQuery.viewInsetsOf(context).bottom),
+          child: FilledButton(onPressed: _salvar, child: Text(t.salvar)),
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
-          _campo(_titulo, t.titulo, hint: t.tituloRevisaoHint),
-          _linhaData(t),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
-                child: _campo(_odometro, t.odometroKm,
-                    teclado: TextInputType.number, soDigitos: true)),
-            const SizedBox(width: 12),
-            Expanded(
-                child: _campo(_custo, t.custoRs,
-                    teclado:
-                        const TextInputType.numberWithOptions(decimal: true))),
-          ]),
-          if (sugOdo != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: InputChip(
-                  label: Text('Sugerido: ${n0(sugOdo.toDouble())} km',
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-                  avatar: const Icon(Icons.auto_awesome, size: 16),
-                  deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () => setState(() => _ocultarSugestaoOdo = true),
-                  deleteIconColor: AppColors.dim,
-                  deleteButtonTooltipMessage: 'Dispensar',
-                  onPressed: () => _aplicarSugestaoOdo(sugOdo),
-                ),
-              ),
-            ),
-          if (_mostrarDesfazerOdo)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ActionChip(
-                  label: const Text('Desfazer',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  avatar: const Icon(Icons.undo, size: 16),
-                  onPressed: _desfazerSugestaoOdo,
-                ),
-              ),
-            ),
-          CampoSugestoes(
-            controller: _local,
-            label: t.oficinaConcessionaria,
-            hint: t.oficinaHint,
-            sugestoes: _oficinasAnteriores(),
-          ),
-          const SizedBox(height: 4),
-          Row(children: [
-            Text(t.pecasServicos,
-                style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600)),
-            const Spacer(),
-            if (_itens.isNotEmpty)
-              TextButton.icon(
-                onPressed: () => setState(() => _itens.clear()),
-                icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                label: Text(t.limpar),
-                style: TextButton.styleFrom(foregroundColor: AppColors.dim),
-              ),
-          ]),
-          const SizedBox(height: 8),
-          if (_itens.isEmpty && _ultimaRevisao() != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Builder(builder: (_) {
-                  final u = _ultimaRevisao()!;
-                  final titulo = u.titulo.isNotEmpty
-                      ? u.titulo
-                      : '${u.itens.length} itens';
-                  return InputChip(
-                    avatar: const Icon(Icons.history, size: 16),
-                    label: Text('Repetir última: $titulo (${u.itens.length})',
-                        style: const TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w600)),
-                    deleteIcon: const Icon(Icons.close, size: 16),
-                    onDeleted: () => setState(() => _ocultarRepetir = true),
-                    deleteIconColor: AppColors.dim,
-                    deleteButtonTooltipMessage: 'Dispensar',
-                    onPressed: () => _aplicarRepetir(u),
-                  );
-                }),
-              ),
-            ),
-          if (_ultimosAutoItens.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 0, bottom: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ActionChip(
-                  label: Text('Desfazer (${_ultimosAutoItens.length})',
-                      style: const TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  avatar: const Icon(Icons.undo, size: 16),
-                  onPressed: _desfazerAutoItens,
-                ),
-              ),
-            ),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _itemCtrl,
-                textCapitalization: TextCapitalization.sentences,
-                onSubmitted: (_) => _addItem(),
-                decoration: InputDecoration(
-                    hintText: t.pecaHint),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Preço opcional da peça (item 5) — vira "Nome — R$ 00,00".
-            SizedBox(
-              width: 96,
-              child: TextField(
-                controller: _precoItem,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                textAlign: TextAlign.end,
-                onSubmitted: (_) => _addItem(),
-                decoration: const InputDecoration(
-                    prefixText: 'R\$ ', hintText: '0,00'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: _addItem,
-              style: IconButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.onAccent),
-              icon: const Icon(Icons.add),
-            ),
-          ]),
-          if (_sugestoesItens().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              children: _sugestoesItens()
-                  .map((n) => ActionChip(
-                        avatar: Icon(Icons.add,
-                            size: 16,
-                            color: AppColors.accent),
-                        label: Text(n),
-                        onPressed: () => setState(() {
-                          _itens.add(n);
-                          _itemCtrl.clear();
-                        }),
-                      ))
-                  .toList(),
-            ),
-          ],
-          if (_itens.isNotEmpty) ...[
+          Segmentos(opcoes: [t.revisao, t.reparo], atual: _ehRevisao ? 0 : 1, onMudar: (i) => setState(() => _ehRevisao = i == 0)),
+          const SizedBox(height: 7),
+          Text(_ehRevisao ? t.contaProxima : t.soHistorico, textAlign: TextAlign.center, style: TextStyle(color: AppColors.dim, fontSize: 13)),
+          const SizedBox(height: 14),
+          _cartaoFoto(t),
+          const SizedBox(height: 20),
+          TituloParte(t.oQueFoiFeito),
+          const SizedBox(height: 10),
+          if (ultima != null) ...[
+            Align(alignment: Alignment.centerLeft, child: Pilula(texto: t.repetirUltima, icone: Icons.history, onTap: () => _repetir(ultima))),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              children: _itens.asMap().entries.map((e) {
-                // Toque no chip = editar nome/preço; X = remover.
-                return InputChip(
-                  label: Text(e.value),
-                  backgroundColor: AppColors.surface2,
-                  labelStyle: TextStyle(color: AppColors.text),
-                  deleteIconColor: AppColors.dim,
-                  onPressed: () => _editarItem(e.key),
-                  onDeleted: () => setState(() => _itens.removeAt(e.key)),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 4),
-            Text(t.toquePecaEditar,
-                style: TextStyle(color: AppColors.dim2, fontSize: 11.5)),
           ],
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Text(t.textoOrcamento,
-                  style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600)),
-              const Spacer(),
-              if (_texto.text.trim().isNotEmpty)
-                TextButton.icon(
-                  onPressed: () => _texto.clear(),
-                  icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                  label: Text(t.limpar),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.dim),
-                ),
-              TextButton.icon(
-                onPressed: _ocrLoading ? null : _lerFoto,
-                icon: _ocrLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.photo_camera_outlined, size: 18),
-                label: Text(_ocrLoading ? t.lendo : t.lerFoto),
-              ),
-            ],
+          GradePecas(marcada: (n) => _indice(n) >= 0, onTocar: _alternar),
+          if (_itens.isNotEmpty) ...[const SizedBox(height: 10), _escolhidas(t)],
+          const SizedBox(height: 14),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: _numero(_odometro, 'km', Icons.speed, inteiro: true)),
+            const SizedBox(width: 10),
+            Expanded(child: _numero(_custo, 'R\$', Icons.payments_outlined)),
+          ]),
+          if (sugKm != null || (soma > 0 && _custo.text.isEmpty)) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (sugKm != null) Pilula(texto: t.usarSugestao(km(sugKm)), icone: Icons.auto_awesome, onTap: () => _odometro.text = n0(sugKm)),
+              if (soma > 0 && _custo.text.isEmpty) Pilula(texto: t.somarPecas(moeda(soma)), icone: Icons.add, onTap: () => _custo.text = n2(soma)),
+            ]),
+          ],
+          const SizedBox(height: 20),
+          TituloParte(t.quando),
+          const SizedBox(height: 10),
+          _pilulasData(t),
+          const SizedBox(height: 20),
+          TituloParte(t.onde),
+          const SizedBox(height: 10),
+          _pilulasOficina(t),
+          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Pilula(texto: t.maisOpcoes, icone: temMais ? Icons.check : Icons.tune, onTap: _abrirMais),
           ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _texto,
-            maxLines: 4,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-                hintText: t.coleOrcamento),
-          ),
-          const SizedBox(height: 16),
-          Text(t.observacoes,
-              style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _observacao,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: t.observacoesHint),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _salvar, child: Text(t.salvar)),
         ],
       ),
     );
   }
 
-  /// Caixinha "Revisão" da barra de cima (ao lado da lixeira): marcada, o
-  /// serviço conta para a próxima revisão; desmarcada, é um reparo e fica só no
-  /// histórico. Fica no lugar do antigo título fixo "Revisão".
-  Widget _marcadorRevisao(AppStrings t) {
-    void alternar() => setState(() => _ehRevisao = !_ehRevisao);
-    return Tooltip(
-      message: t.contaParaProxima,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Checkbox(
-            value: _ehRevisao,
-            onChanged: (v) => setState(() => _ehRevisao = v ?? false),
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            activeColor: AppColors.accent,
-            side: BorderSide(
-                color: _ehRevisao ? AppColors.accent : AppColors.dim,
-                width: 1.5),
+  /// O caminho mais curto: a foto da nota preenche quase tudo.
+  Widget _cartaoFoto(AppStrings t) => Cartao(
+        onTap: _ocrLoading ? null : _lerFoto,
+        padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+        child: Row(children: [
+          IconeArea(Icons.photo_camera_outlined, fundo: AppColors.accent, cor: AppColors.onAccent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_ocrLoading ? t.lendo : t.fotografarNota, style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600)),
+              Text(t.preencheSozinho, style: TextStyle(color: AppColors.dim, fontSize: 13.5)),
+            ]),
           ),
-          const SizedBox(width: 2),
-          InkWell(
-            onTap: alternar,
-            borderRadius: BorderRadius.circular(6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-              child: Text(t.revisao,
-                  style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600)),
+          if (_ocrLoading)
+            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          else
+            Icon(Icons.chevron_right, color: AppColors.dim),
+        ]),
+      );
+
+  /// Peças escolhidas: toque põe o preço, X tira.
+  Widget _escolhidas(AppStrings t) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, children: [
+          for (final (i, it) in _itens.indexed)
+            InputChip(
+              label: Text(it),
+              backgroundColor: AppColors.surface2,
+              labelStyle: TextStyle(color: AppColors.text),
+              deleteIconColor: AppColors.dim,
+              onPressed: () => _editarItem(i),
+              onDeleted: () => setState(() => _itens.removeAt(i)),
             ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-    );
-  }
+          if (_itens.length > 3)
+            ActionChip(
+              avatar: Icon(Icons.delete_sweep_outlined, size: 18, color: AppColors.dim),
+              label: Text(t.limpar),
+              onPressed: () => setState(_itens.clear),
+            ),
+        ]),
+        Text(t.toquePecaEditar, style: TextStyle(color: AppColors.dim, fontSize: 13)),
+      ]);
 
-  Widget _linhaData(AppStrings t) {
-    return InkWell(
-      onTap: _escolherData,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          color: AppColors.surface2,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.event, color: AppColors.dim, size: 20),
-            const SizedBox(width: 12),
-            Text(dataLonga(_data),
-                style: TextStyle(
-                    color: AppColors.text, fontWeight: FontWeight.w600)),
-            const Spacer(),
-            Text(t.alterar,
-                style: TextStyle(color: AppColors.accent, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _campo(
-    TextEditingController c,
-    String label, {
-    String? hint,
-    TextInputType teclado = TextInputType.text,
-    bool soDigitos = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
+  Widget _numero(TextEditingController c, String unidade, IconData icone, {bool inteiro = false}) => TextField(
+        key: ValueKey(unidade),
         controller: c,
-        keyboardType: teclado,
-        textCapitalization: TextCapitalization.sentences,
-        inputFormatters:
-            soDigitos ? [FilteringTextInputFormatter.digitsOnly] : null,
-        decoration: InputDecoration(labelText: label, hintText: hint),
-      ),
-    );
+        keyboardType: TextInputType.numberWithOptions(decimal: !inteiro),
+        inputFormatters: inteiro ? [FormatoKm()] : null,
+        style: TextStyle(color: AppColors.text, fontSize: 20, fontWeight: FontWeight.w600),
+        decoration: InputDecoration(
+          labelText: unidade,
+          prefixIcon: Icon(icone, color: AppColors.accent),
+          contentPadding: const EdgeInsets.fromLTRB(4, 16, 12, 16),
+        ),
+      );
+
+  Widget _pilulasData(AppStrings t) {
+    final h = DateTime.now();
+    final dias = DateTime(h.year, h.month, h.day).difference(DateTime(_data.year, _data.month, _data.day)).inDays;
+    final outra = dias != 0 && dias != 1;
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      Pilula(texto: t.hojeCap, marcada: dias == 0, onTap: () => setState(() => _data = h)),
+      Pilula(texto: t.ontemCap, marcada: dias == 1, onTap: () => setState(() => _data = DateTime(h.year, h.month, h.day - 1))),
+      Pilula(texto: outra ? diaMes(_data) : t.outraData, icone: Icons.event, marcada: outra, onTap: _escolherData),
+    ]);
+  }
+
+  Widget _pilulasOficina(AppStrings t) {
+    final atual = _local.text.trim();
+    final nomes = <String>[..._oficinasAnteriores().take(3)];
+    if (atual.isNotEmpty && !nomes.contains(atual)) nomes.insert(0, atual);
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final n in nomes)
+        Pilula(texto: n, icone: Icons.place_outlined, marcada: n == atual, onTap: () => setState(() => _local.text = n == atual ? '' : n)),
+      Pilula(texto: t.outraOficina, icone: Icons.add, onTap: _abrirOficina),
+    ]);
   }
 }
 
